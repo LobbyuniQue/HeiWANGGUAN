@@ -28,6 +28,10 @@ internal static class NetworkTool
     // A second normal window must not start its own event loop for the same rule file.
     internal static System.Threading.Mutex EnterDesktop()
     {
+        try{
+            System.Threading.Mutex setup;
+            if(System.Threading.Mutex.TryOpenExisting(@"Global\HeiWANGGUAN-Install",out setup)){setup.Dispose();return null;}
+        }catch(UnauthorizedAccessException){return null;}
         string sid;
         using(var id=System.Security.Principal.WindowsIdentity.GetCurrent())sid=id.User.Value;
         bool created;
@@ -52,16 +56,17 @@ internal static class NetworkTool
             if(args.Length==0){
                 instance=EnterDesktop();
                 if(instance==null){
-                    MessageBox.Show("此账户已有网管或旧版程序在运行，请从任务栏或托盘打开。若在另一登录会话中，请先退出那一份。","网管",MessageBoxButton.OK,MessageBoxImage.Information);
+                    MessageBox.Show("网管正在安装，或此账户已有窗口在运行。请等待安装结束，或从任务栏、托盘和其他登录会话查找原窗口。","网管",MessageBoxButton.OK,MessageBoxImage.Information);
                     return 0;
                 }
             }
 #endif
-            var app = new Application {ShutdownMode=ShutdownMode.OnMainWindowClose};
+            var app = new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
 #if NETWORK_DEMO
             var ui = new NetworkForm(new SampleBackend(),true);
 #else
-            System.Diagnostics.Process parent=null;
+            if(args.Length==0 && !LegacyImport.StartUpgrade())return 2;
+        System.Diagnostics.Process parent=null;
             AdminDraft draft=args.Length>0?AdminDraft.Receive(args,out parent):null;
             var ui = new NetworkForm(new NetworkBackend(),false);
 #if WNT_ISOLATED_WRITES
@@ -69,7 +74,9 @@ internal static class NetworkTool
 #endif
             if(draft==null)ui.EnableDesktop();else ui.BindReview(draft,parent);
 #endif
-            app.SessionEnding += delegate { ui.SessionEnding = true; };
+            app.MainWindow=ui.Window;
+        app.ShutdownMode=ShutdownMode.OnMainWindowClose;
+        app.SessionEnding += delegate { ui.SessionEnding = true; };
             app.Run(ui.Window);
             return 0;
         }
@@ -141,6 +148,7 @@ internal sealed partial class NetworkForm
     private sealed class InventoryView
     {
         internal List<Adapter> Rows;
+        internal SystemPathView Path;
         internal string Warning;
     }
     private Task<InventoryView> firstInventory;
@@ -431,11 +439,11 @@ internal sealed partial class NetworkForm
         ShowReport();
     }
 
-    private void SetRows(List<Adapter> rows, bool locate)
+    private void SetRows(List<Adapter> rows, bool locate,SystemPathView path=null)
     {
         foreach (var key in reports.Keys.Where(k=>k.StartsWith("card:")).ToArray()) reports.Remove(key);
         inventory = rows;
-        InventoryArrived();
+        InventoryArrived(path);
         ScheduleDesktopRefresh(false);
         if (locate || (firstList && !preferred.HasValue))
         {
@@ -802,19 +810,26 @@ internal sealed partial class NetworkForm
         }
         return result;
     }
-    private Task<InventoryView> BeginInventory()
+    private Task<InventoryView> BeginInventory(bool withPath=true)
     {
         return Task.Run(delegate {
             var result=CheckResult(Operation.Inventory,backend.Run(Operation.Inventory,null,""));
-            return new InventoryView{Rows=Adapter.ParseInventory(result.Out),Warning=result.Err};
+            var view=new InventoryView{Rows=Adapter.ParseInventory(result.Out),Warning=result.Err};
+            if(withPath){
+                // Resolve local routes on the same worker as discovery. Never delay
+                // the first route view for the desktop notification debounce.
+                try{view.Path=SystemPathView.Read(view.Rows.ToArray(),demo);}
+                catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex.GetType().Name);}
+            }
+            return view;
         });
     }
-    private async Task<List<Adapter>> ReadInventory()
+    private async Task<List<Adapter>> ReadInventory(bool keepReport=false)
     {
         // Consume prior change notifications; changes arriving during this read still queue another refresh.
         topologyDirty=false;
-        InvalidateInventory();
-        return (await BeginInventory()).Rows;
+        InvalidateInventory(!keepReport);
+        return (await BeginInventory(false)).Rows;
     }
     private async Task Execute(Operation job,string confirmation,bool locate)
     {
@@ -845,7 +860,7 @@ internal sealed partial class NetworkForm
                 firstInventory=null;
                 var inventoryResult=await read;
                 var data=inventoryResult.Rows;
-                SetRows(data,locate);
+                SetRows(data,locate,inventoryResult.Path);
                 if(inventoryResult.Warning.Length>0) Publish("读取网卡提示",inventoryResult.Warning,false);
                 if(data.Count==0) Status("未找到网卡。请检查设备，接好后刷新。");
                 else if(AllCards) Status("已刷新全部 "+data.Count+" 张在场网卡。");

@@ -114,6 +114,12 @@ internal sealed partial class NetworkForm
         var local=ui.Section("数据位置");
         local.Children.Add(ui.Text(demo?@"%LOCALAPPDATA%\HWG":AppStorage.Home,"Teal",14,true));
         local.Children.Add(ui.Text("Data 保存方案、快照、备份和操作回执。Cache 只存可重建的摘要。Logs 用于本地运行记录。","Muted",13));
+        if(!demo){
+            try{
+                var migrated=AppStorage.Load(AppStorage.Data,"transfer");
+                if(!String.IsNullOrEmpty(migrated))local.Children.Add(ui.Text(migrated,"Ink",13));
+            }catch(Exception){local.Children.Add(ui.Text("接替记录无法读取，旧版原件仍请保留。","Warning",13));}
+        }
         var audit=ui.Text("","Muted",13);
         if(!demo){
             try{audit.Text=AppStorage.Load(AppStorage.Logs,"maintenance")??"";}

@@ -1,0 +1,80 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="网管 · 安装与免安装"
+        Width="682" Height="535" MinWidth="536" MinHeight="410" WindowStartupLocation="CenterScreen"
+        FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="{DynamicResource Ink}" Background="{DynamicResource Page}"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Ink" Color="#15213A"/>
+    <SolidColorBrush x:Key="Page" Color="#F5F7FC"/>
+    <SolidColorBrush x:Key="Paper" Color="White"/>
+    <SolidColorBrush x:Key="Edge" Color="#D5DEEE"/>
+    <SolidColorBrush x:Key="Ring" Color="#799BFD"/>
+    <SolidColorBrush x:Key="Hover" Color="#F9FBFF"/>
+    <SolidColorBrush x:Key="FocusRing" Color="#174FDA"/>
+    <SolidColorBrush x:Key="Tint" Color="#E9EFFF"/>
+    <SolidColorBrush x:Key="Accent" Color="#164BCC"/>
+    <SolidColorBrush x:Key="Hint" Color="#526581"/>
+    <SolidColorBrush x:Key="Mark" Color="#264FDA"/>
+    <SolidColorBrush x:Key="OnMark" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Error" Color="#AB341C"/>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource Paper}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Edge}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Padding" Value="19,15"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Frame" CornerRadius="10" BorderThickness="1.5" BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+          <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Ring}"/><Setter TargetName="Frame" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource FocusRing}"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Frame" Property="Background" Value="{DynamicResource Tint}"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Frame" Property="Opacity" Value="0.55"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </Window.Resources>
+  <Grid Background="{DynamicResource Page}">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Border BorderBrush="{DynamicResource Edge}" BorderThickness="0,0,0,1" Background="{DynamicResource Paper}" Padding="28,22">
+      <DockPanel>
+        <Border DockPanel.Dock="Left" Background="{DynamicResource Mark}" Width="46" Height="46" CornerRadius="12" Margin="0,0,15,0">
+          <Viewbox Width="38" Height="38">
+          <Canvas Width="30" Height="30">
+          <Path Stroke="{DynamicResource OnMark}" StrokeThickness="2.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M3 8 L6 18 H24 L27 8 L21 12 L15 4 L9 12 Z M8 22 H22 M12 22 V25 H18 V22"/>
+          <Ellipse Canvas.Left="1.3" Canvas.Top="6" Width="3.8" Height="3.8" Fill="{DynamicResource OnMark}"/>
+          <Ellipse Canvas.Left="13.1" Canvas.Top="2.1" Width="3.8" Height="3.8" Fill="{DynamicResource OnMark}"/>
+          <Ellipse Canvas.Left="24.9" Canvas.Top="6" Width="3.8" Height="3.8" Fill="{DynamicResource OnMark}"/>
+          </Canvas>
+          </Viewbox>
+        </Border>
+        <Border DockPanel.Dock="Right" Background="{DynamicResource Tint}" CornerRadius="6" VerticalAlignment="Center" Padding="10,5"><TextBlock Name="ReleaseLabel" Text="x64" FontSize="12" Foreground="{DynamicResource Accent}"/></Border>
+        <StackPanel><TextBlock Text="网管 · HeiWANGGUAN" FontWeight="SemiBold" FontSize="21"/><TextBlock Margin="0,3,0,0" Text="以前断网靠喊，现在双击就行。" Foreground="{DynamicResource Hint}" FontSize="13"/></StackPanel>
+      </DockPanel>
+    </Border>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="28,20,28,16">
+        <TextBlock Name="Heading" Text="选择使用方式" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,13"/>
+        <Button Name="Install" AutomationProperties.Name="安装到此电脑" BorderBrush="{DynamicResource Ring}">
+          <DockPanel><TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" Text="→" FontSize="23" VerticalAlignment="Center" Margin="10,0,0,0"/>
+            <StackPanel><StackPanel Orientation="Horizontal"><TextBlock Name="InstallTitle" Text="安装到此电脑" FontSize="16" Foreground="{DynamicResource Accent}" FontWeight="SemiBold"/>
+            <Border Margin="10,0,0,0" Background="{DynamicResource Tint}" CornerRadius="4" Padding="7,2"><TextBlock Text="需授权" Foreground="{DynamicResource Accent}" FontSize="12"/></Border></StackPanel>
+            <TextBlock Name="InstallNote" Text="安装到 Program Files，创建开始菜单入口。需要管理员授权。" Foreground="{DynamicResource Hint}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel>
+          </DockPanel>
+        </Button>
+        <Button Name="Extract" AutomationProperties.Name="仅解压，免安装运行" Margin="0,12,0,0">
+          <DockPanel><TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Hint}" Text="→" FontSize="23" VerticalAlignment="Center" Margin="10,0,0,0"/>
+            <StackPanel><TextBlock Text="仅解压，免安装运行" FontSize="16" FontWeight="SemiBold"/>
+            <TextBlock Text="建议先试用。只解压一个 EXE，不创建快捷方式。" Foreground="{DynamicResource Hint}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel>
+          </DockPanel>
+        </Button>
+        <TextBlock Text="两种方式共用当前账户的本地数据。首次运行会核对并复制旧版应用的资料，保留原件。旧规则需要重新授权。" Foreground="{DynamicResource Hint}" Margin="1,16,0,0" TextWrapping="Wrap" LineHeight="21" FontSize="13"/>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="2" Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="28,12">
+      <DockPanel><Button Name="Close" HorizontalContentAlignment="Center" DockPanel.Dock="Right" Padding="8,3" Margin="14,0,0,0" Content="关闭" Height="40" Width="85"/>
+      <Button Name="Info" HorizontalContentAlignment="Center" DockPanel.Dock="Right" Padding="8,3" Margin="9,0,0,0" Content="源码与许可" Height="40" Width="105"/>
+      <TextBlock Name="Status" MaxHeight="63" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Hint}" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="13" Text="准备就绪  ·  Windows 10 / 11"/></DockPanel>
+    </Border>
+  </Grid>
+</Window>

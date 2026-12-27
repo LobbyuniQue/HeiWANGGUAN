@@ -167,7 +167,7 @@ internal static class AppStorage
 }
 
 // Only complete, verified groups are made visible. Import never edits or removes the source.
-internal sealed class LegacyImport
+internal sealed partial class LegacyImport
 {
     private static readonly Dictionary<string,string> Main=new Dictionary<string,string>{
         {"network-profiles","profile.dat"},{"network-groups","group.dat"},{"config-changes","before.dat"},
@@ -191,7 +191,7 @@ internal sealed class LegacyImport
         if(obj==null)throw new InvalidDataException("记录格式不正确。");
         return obj;
     }
-    private static bool Verify(string dir,string branch,string token)
+    private static bool Verify(string dir,string branch,string token,bool fromApplication=false)
     {
         if(branch==""){
             string manifest=Path.Combine(dir,"backup-manifest.json");
@@ -226,8 +226,17 @@ internal sealed class LegacyImport
         }
         string data=Path.Combine(dir,Main[branch]);
         if(branch=="adapter-repairs"){
-            var before=Json(data,false);var result=Json(Path.Combine(dir,"adapter-result.json"),false);
+            var before=Json(data,false);
             Guid id,other;
+            var receiptPath=Path.Combine(dir,"adapter-result.json");
+            if(fromApplication && !File.Exists(receiptPath)){
+                if(!new[]{"1","2","3"}.Contains(Value(before,"FormatVersion")) ||
+                   !Guid.TryParse(Value(before,"InterfaceGuid"),out id) || id==Guid.Empty ||
+                   Value(before,"Action")=="" || Value(before,"CapturedUtc")=="")
+                    throw new InvalidDataException("未完成的网卡记录缺少设备、时间或操作标识。");
+                return true;
+            }
+            var result=Json(receiptPath,false);
             if(!new[]{"1","2","3"}.Contains(Value(before,"FormatVersion")) || Value(result,"FormatVersion")!=Value(before,"FormatVersion") ||
                !Guid.TryParse(Value(before,"InterfaceGuid"),out id)||id==Guid.Empty||!Guid.TryParse(Value(result,"InterfaceGuid"),out other)||id!=other ||
                !String.Equals(Value(result,"BeforeSha256"),AppStorage.Digest(data),StringComparison.OrdinalIgnoreCase))
@@ -274,9 +283,9 @@ internal sealed class LegacyImport
         return String.Join("|",Directory.GetFiles(source).Where(f=>Eligible(Path.GetFileName(f),branch))
             .OrderBy(f=>f,StringComparer.Ordinal).Select(f=>Path.GetFileName(f)+":"+AppStorage.Digest(f)));
     }
-    private static void CopyOne(string source,string branch,string token,string expected)
+    private static void CopyOne(string source,string branch,string token,string expected,string targetRoot=null)
     {
-        string parent=branch.Length==0?AppStorage.Data:Path.Combine(AppStorage.Data,branch);
+        string parent=branch.Length==0?targetRoot??AppStorage.Data:Path.Combine(targetRoot??AppStorage.Data,branch);
         AppStorage.CheckedRoot();
         AppStorage.CheckNode(parent);
         string dest=Path.Combine(parent,token);
@@ -311,7 +320,7 @@ internal sealed class LegacyImport
                 }
                 if(AppStorage.Digest(next)!=AppStorage.Digest(path))throw new IOException("来源文件已更改，请重试。");
             }
-            Verify(stage,branch,token);
+            Verify(stage,branch,token,targetRoot!=null);
             if(Signature(stage,branch)!=expected || Signature(source,branch)!=expected)throw new InvalidDataException("来源已改变，请重新检查。");
             Directory.Move(stage,dest);
             committed=true;

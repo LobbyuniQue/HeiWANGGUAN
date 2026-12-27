@@ -27,9 +27,9 @@ internal sealed partial class NetworkForm
     private DateTime nextScan;
     private IDisposable changes;
     private DateTime settle;
-    private void InvalidateInventory()
+    private void InvalidateInventory(bool invalidateReport=true)
     {
-        ResetConnection();
+        if(invalidateReport)ResetConnection();
         var feed=backend as IInventoryFeed;
         if(feed!=null) feed.Invalidate();
     }
@@ -467,7 +467,7 @@ internal sealed partial class NetworkForm
         try
         {
             SetBusy(true,page==Page.Devices);
-            var fresh=await ReadInventory();
+            var fresh=await ReadInventory(maintain);
             if (maintain)
             {
                 foreach (var pair in guard.ToArray())

@@ -45,6 +45,8 @@ internal static partial class NetworkChecks
         Check(report.Gateway=="需核对" && report.Issue && report.Web=="测试站点可达","gateway restriction independent from web");
         report=ConnectionCheck.Summarize(path,1,new[]{ok,ok,bad,ok});
         Check(report.Web=="部分可达" && report.Dns=="返回地址" && report.Issue,"portal is not a DNS failure");
+        report=ConnectionCheck.Summarize(path,1,new[]{ok,ok,bad,bad});
+        Check(report.Web=="未通过" && report.Issue && report.Dns=="返回地址","failed probes differ from untested path");
         bool invalid=false;
         try{ConnectionCheck.Summarize(path,1,new[]{ok,ok});}catch(InvalidOperationException){invalid=true;}
         Check(invalid,"partial set cannot pass");
@@ -88,7 +90,7 @@ internal static partial class NetworkChecks
         ui.PollAdapters(true);Await(ui.Current);
         Check(probe.IsEnabled && Label("PathCaption").Contains("以太网"),"topology refresh on dashboard, identical adapters");
         Click("CheckExit");
-        Check(Label("StageDns")=="未通过" && Label("StageGateway")=="有回应" && Label("HealthTitle").Contains("DNS"),"DNS error localized");
+        Check(Label("StageDns")=="未通过" && Label("StageWeb")=="未通过" && Label("StageGateway")=="有回应" && Label("HealthTitle").Contains("DNS"),"DNS error localized");
         Shot("home-issue");
         Click("CheckDetails");Check(Get<TextBox>("ReportText").Text.Contains("示例域名"),"details relate to same result");
         PressEscape();Go("Devices");Select("AdapterList",2);

@@ -21,6 +21,7 @@ internal sealed partial class NetworkForm
     private bool keepSelection;
     private int unfinished=0;
     private long checkNumber;
+    private long pathReadAt;
     private CenterItem highlighted;
     private bool CanStart {get{return !Closed && !centerOpen && !showingReport && pending==null && !busy && !adminPending && !appDialogOpen;}}
     private bool CanPause {get{return ruleBook!=null && !ruleBook.Paused && ruleBook.Rules.Count!=0 && !pauseRequested && ruleError=="";}}
@@ -109,13 +110,14 @@ internal sealed partial class NetworkForm
     {
         checkFailure="";
         if(connection!=null && connection.Path.Signature!=path.Signature)connection=null;
-        currentPath=path;homeExit=path.Name;homeRoutes=path.Detail;
+        currentPath=path;pathReadAt=System.Diagnostics.Stopwatch.GetTimestamp();homeExit=path.Name;homeRoutes=path.Detail;
         UpdateOverview();
     }
-    private void InventoryArrived()
+    private void InventoryArrived(SystemPathView snapshot=null)
     {
         if(compact!=null)compact.Refresh(inventory,shortcuts.Concat(groups).ToArray());
-        if(demo)ApplyPath(SystemPathView.Read(inventory.ToArray(),true));
+        if(snapshot!=null && !topologyDirty)ApplyPath(snapshot);
+        else if(demo && !topologyDirty)ApplyPath(SystemPathView.Read(inventory.ToArray(),true));
         else if(!Closed)DrawOverview();
     }
     private void StartConnectionCheck()
@@ -204,7 +206,7 @@ internal sealed partial class NetworkForm
         DrawStep("Link",unverified?"未核实":available?"已选路":"未找到",!unverified && !available,available);
         DrawStep("Gateway",report==null?"未验证":report.Gateway,report!=null && report.Gateway=="需核对",report!=null && report.Gateway=="有回应");
         DrawStep("Dns",report==null?"未验证":report.Dns,report!=null && report.Dns=="未通过",report!=null && report.Dns=="返回地址");
-        DrawStep("Web",report==null?"未验证":report.Web,report!=null && report.Web=="部分可达",report!=null && report.Web=="测试站点可达");
+        DrawStep("Web",report==null?"未验证":report.Web,report!=null && (report.Web=="部分可达" || report.Web=="未通过"),report!=null && report.Web=="测试站点可达");
         Label("BoardRuleState",automationText);
         C<Button>("BoardRules").IsEnabled=studio.OpenRules!=null && can;
         C<Button>("BoardSnapshots").Content=unfinished>0?"复核记录  "+unfinished:"备份与还原";

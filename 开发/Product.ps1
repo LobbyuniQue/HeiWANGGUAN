@@ -3,11 +3,11 @@
 param([string]$Emit)
 $ErrorActionPreference='Stop'
 # Major upgrades retain the family GUID but always use a new product GUID.
-$version='0.1.0'
-$label='1.0 Alpha'
-$tag='v1.0.0-alpha.1'
+$version='0.2.0'
+$label='1.0 Beta'
+$tag='v1.0.0-beta.1'
 $enableRules=$true
-$code='{074F750A-E195-4D66-B0BF-D07D0F5E6208}'
+$code='{3FB49E41-7B44-4254-9C56-61AC7057CF05}'
 $upgrade='{12851A42-2012-474E-A5F6-0D5BB615036A}'
 $fileVersion=$version+'.0'
 if($version -notmatch '^\d{1,3}\.\d{1,3}\.\d{1,5}$' -or ([version]$version).Major -gt 255 -or
@@ -41,4 +41,5 @@ internal static class ReleaseIdentity {
     UpgradeCode=$upgrade
     RuleExecution=$enableRules
     BundleName=('HeiWANGGUAN-'+$version+'.exe')
+    BundlePath=Join-Path $(if($tag -eq ('v'+$version)){Join-Path (Split-Path -Parent $PSScriptRoot) '发布包'}else{Join-Path $PSScriptRoot 'build'}) ('HeiWANGGUAN-'+$version+'.exe')
 }

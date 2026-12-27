@@ -68,7 +68,7 @@ internal sealed class ConnectionCheck
             throw new InvalidOperationException("检查返回的项目不完整，请重试。");
         bool gateway=gatewayCount!=0 && results.Take(system).Any(p=>p.Issue);
         bool dns=results[system].Issue,http=results[system+1].Issue,https=results[system+2].Issue;
-        string access=http&&https?"未验证":http||https?"部分可达":"测试站点可达";
+        string access=http&&https?"未通过":http||https?"部分可达":"测试站点可达";
         string title=dns?"系统 DNS 未返回地址":http&&https?"未能验证网页访问":http?"请核对网页认证":https?"HTTPS 测试未通过":
             gateway?"网关响应不稳定":"测试站点可达";
         string note=dns?"请核对 DNS 和系统选路。":http||https?"站点限制、网络认证或系统时间都可能影响结果。":

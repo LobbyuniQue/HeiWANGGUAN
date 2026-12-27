@@ -5,7 +5,6 @@ $ErrorActionPreference = 'Stop'
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $compiler = Join-Path $framework 'csc.exe'
 if (!(Test-Path -LiteralPath $compiler)) { throw '需要 Windows x64 自带的 .NET Framework 4.x C# 编译器。' }
-if(!$NoPackage){throw 'Alpha 仅供界面与功能验收，请使用 -NoPackage。'}
 $normal = 'HeiWANGGUAN.exe'
 $demo = 'HeiWANGGUAN.Demo.exe'
 $project=Split-Path -Parent $PSScriptRoot
@@ -82,7 +81,7 @@ $configHash=(Get-FileHash -LiteralPath (Join-Path $src 'NetworkCenter.ps1') -Alg
 $source='internal static class ReleaseContent { internal const string Adapter="'+$psHash+'", Batch="'+$batHash+'", Center="'+$configHash+'"; }'
 [IO.File]::WriteAllText($pair,$source,[Text.UTF8Encoding]::new($true))
 $payloads=@(('/resource:'+(Join-Path $src 'NetworkCenter.ps1')+',NetworkCenter.ps1'),('/resource:'+(Join-Path $project '网卡操作.ps1')+',Adapter.ps1'),('/resource:'+(Join-Path $project '重置Windows网络.bat')+',Reset.bat'))
-& $compiler @common $symbols @payloads ('/win32manifest:'+(Join-Path $build '网络工具.manifest')) ('/out:'+$normalOut) @appFont @sources (Join-Path $src 'NetworkBackend.cs') (Join-Path $src 'NativeInventory.cs') (Join-Path $src 'NativeBindings.cs') (Join-Path $src 'CenterTransport.cs') (Join-Path $src 'WirelessProfiles.cs') (Join-Path $src 'AddressDisplay.cs') (Join-Path $src 'RuntimeSupport.cs') $pair
+& $compiler @common $symbols @payloads ('/win32manifest:'+(Join-Path $build '网络工具.manifest')) ('/out:'+$normalOut) @appFont @sources (Join-Path $src 'UpgradeData.cs') (Join-Path $src 'NetworkBackend.cs') (Join-Path $src 'NativeInventory.cs') (Join-Path $src 'NativeBindings.cs') (Join-Path $src 'CenterTransport.cs') (Join-Path $src 'WirelessProfiles.cs') (Join-Path $src 'AddressDisplay.cs') (Join-Path $src 'RuntimeSupport.cs') $pair
 if($LASTEXITCODE -ne 0){throw '主程序编译失败。'}
 # The preview uses asInvoker. The real backend is deliberately absent from this source list.
 & $compiler @common /define:NETWORK_DEMO ('/win32manifest:'+(Join-Path $build 'demo.manifest')) ('/out:'+$demoOut) @demoFont @sources (Join-Path $src 'SampleBackend.cs') (Join-Path $src 'SampleCenter.cs')
@@ -94,6 +93,7 @@ Write-Output $demoOut
 Write-Output $normalOut
 if(!$NoPackage) {
     & (Join-Path $PSScriptRoot 'setup\build.ps1')
+    if($wnt.SourceTag -ne ('v'+$wnt.Version)){return}
     [void][IO.Directory]::CreateDirectory($release)
     $name=$wnt.BundleName
     Copy-Item -LiteralPath (Join-Path $build $name) -Destination (Join-Path $release $name)

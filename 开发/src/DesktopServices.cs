@@ -243,9 +243,11 @@ internal sealed partial class NetworkForm
             foreach(var a in inventory){int index;if(Int32.TryParse(a.Index,out index))ids[index]=a.Id.ToString("N");}
             try{
                 var rows=inventory.ToArray();
-                var path=await Task.Run(()=>SystemPathView.Read(rows,false));
-                if(Closed || generation!=networkGeneration)return;
-                if(checking==null && previousCheck==checkNumber)ApplyPath(path);
+                if(currentPath==null || System.Diagnostics.Stopwatch.GetTimestamp()-pathReadAt>System.Diagnostics.Stopwatch.Frequency*2L){
+                    var path=await Task.Run(()=>SystemPathView.Read(rows,false));
+                    if(Closed || generation!=networkGeneration)return;
+                    if(checking==null && previousCheck==checkNumber)ApplyPath(path);
+                }
                 bool differs=await Task.Run(()=>ExitRow.Diverged(ExitRow.Baseline(),ids));
                 if(Closed || generation!=networkGeneration)return;
                 if(differs && !baselineWarning)Alert("出口与已保存的基准不同。点击比较默认路由和分流路径。",()=>FromTray("Paths",Selected));

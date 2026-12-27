@@ -27,7 +27,7 @@ internal sealed class NetworkRule
     public long LastUtc;
     [ScriptIgnore] internal string Key {
         get {
-            var fields=new[]{ "NetworkRule.2",RuleBook.User,Source,Origin,Scope,Via,Proxy,Route,Hop,Id,Device,Name,Model,Network,Gateway,Gateway6,Wifi,Profile,Label,Revision,
+            var fields=new[]{ "HeiWANGGUAN.NetworkRule.1",RuleBook.User,Source,Origin,Scope,Via,Proxy,Route,Hop,Id,Device,Name,Model,Network,Gateway,Gateway6,Wifi,Profile,Label,Revision,
                 Trigger,At,Host,Ranges,Port.ToString(CultureInfo.InvariantCulture) }
                 .Concat(Values.OrderBy(p=>p.Key,StringComparer.Ordinal).SelectMany(p=>new[]{p.Key,p.Value})).ToArray();
             using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(
