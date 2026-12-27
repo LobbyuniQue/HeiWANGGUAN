@@ -8,7 +8,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -97,7 +96,8 @@ internal sealed partial class CenterForm
     }
     internal CenterForm(Window owner,ICenterTransport transport,IEnumerable<Adapter> inventory,Adapter selected,bool sample)
     {
-        using (var stream=typeof(CenterForm).Assembly.GetManifestResourceStream("CenterWindow.xaml")) Window=(Window)XamlReader.Load(stream);
+        Window=(Window)Application.LoadComponent(new Uri("/"+typeof(CenterForm).Assembly.GetName().Name+
+            ";component/CenterWindow.xaml",UriKind.Relative));
         OfflineFont.Apply(Window,"Configuration");
         Window.Title+=" · "+ReleaseIdentity.Label;
         Window.Owner=owner;

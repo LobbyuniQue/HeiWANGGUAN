@@ -7,7 +7,6 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Markup;
 using System.Windows.Media;
 
 [assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
@@ -169,8 +168,8 @@ internal sealed partial class NetworkForm
         // Fetch in parallel with the first XAML load. The existing operation
         // gate, status and cancellation still apply when binding the list.
         if(!demo) firstInventory=BeginInventory();
-        using (Stream resource=typeof(NetworkForm).Assembly.GetManifestResourceStream("NetworkWindow.xaml"))
-            Window=(Window)XamlReader.Load(resource);
+        Window=(Window)Application.LoadComponent(new Uri("/"+typeof(NetworkForm).Assembly.GetName().Name+
+            ";component/NetworkWindow.xaml",UriKind.Relative));
         OfflineFont.Apply(Window);
         Window.Title=OfflineFont.Native("网管 · HeiWANGGUAN","HeiWANGGUAN")+" "+ReleaseIdentity.Label;
         SetupWorkspace();

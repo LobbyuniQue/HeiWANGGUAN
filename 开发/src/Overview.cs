@@ -191,11 +191,14 @@ internal sealed partial class NetworkForm
         string note=active?"正在核对当前出口，暂未得出结论。":checkFailure!=""?checkFailure:report!=null?report.Note:
             !available?"检查连接，或在专业工作台查看网卡和路由。":
             (String.IsNullOrWhiteSpace(path.Address)?"":path.Address+"    ·    ")+"网页访问尚未验证";
-        string time=report==null?"点击检查会探测网关、DNS 和微软站点。":"最近检查    "+report.At.ToString("HH:mm:ss")+"    ·    "+report.Path.Name;
+        string time=report!=null?"最近检查    "+report.At.ToString("HH:mm:ss")+"    ·    "+report.Path.Name:
+            active?"系统出口    "+homeExit:!unverified && !available?"没有可用出口时，仅核对本机选路。":"点击检查会探测网关、DNS 和微软站点。";
         bool issue=report!=null && report.Issue || checkFailure!="";
         Label("HealthTitle",title);Label("HealthNote",note);Label("CheckedAt",time);
         C<TextBlock>("HealthTitle").Foreground=Resource(issue?"Warning":"Ink");
-        Label("PathCaption","系统出口 · "+homeExit);C<Button>("PathDetails").ToolTip=homeRoutes;
+        var analysis=C<Button>("PathDetails");
+        analysis.ToolTip="出口分析 · "+homeExit+"\n"+homeRoutes;
+        AutomationProperties.SetName(analysis,"出口分析，系统出口 · "+homeExit);
         Label("CheckLabel",active?"检查中…":report==null?"检查网络":"重新检查");
         Show("CancelExit",active);
         C<Button>("CheckExit").IsEnabled=can && inventory.Count!=0;
@@ -241,11 +244,14 @@ internal sealed partial class NetworkForm
         C<RadioButton>("Dashboard").Content=size.Width>657?"综合概览":"概览";
         C<RadioButton>("Devices").Content=size.Width>657?"专业工作台":"工作台";
         C<RadioButton>("Dashboard").Padding=new Thickness(tight?7:13,6,tight?7:13,6);
-        C<Grid>("OverviewBody").Margin=new Thickness(tight?12:24,small?10:18,tight?12:24,small?10:18);
-        C<Border>("OverviewHero").Padding=new Thickness(tight?14:24,small?10:20,tight?14:24,small?9:15);
+        // Keep the diagnostic actions above the scroll edge on the shortest window.
+        bool shortView=size.Height<390;
+        C<DockPanel>("OverviewHeader").Margin=new Thickness(0,0,0,shortView?5:14);
+        C<DockPanel>("OverviewDetails").Margin=new Thickness(0,shortView?4:9,0,0);
+        C<Grid>("OverviewBody").Margin=new Thickness(tight?12:24,shortView?5:small?10:18,tight?12:24,small?10:18);
+        C<Border>("OverviewHero").Padding=new Thickness(tight?14:24,shortView?8:small?10:20,tight?14:24,shortView?5:small?9:15);
         C<TextBlock>("HealthTitle").FontSize=tight?20:25;
-        C<TextBlock>("PathCaption").MaxWidth=Math.Max(128,Math.Min(340,size.Width-270));
-        C<Grid>("RouteStages").Margin=new Thickness(0,small?12:22,0,small?10:16);
+        C<Grid>("RouteStages").Margin=new Thickness(0,shortView?8:small?12:22,0,shortView?6:small?10:16);
         C<Grid>("BoardLower").Margin=new Thickness(0,small?9:15,0,0);
         C<Border>("ToolCard").Margin=new Thickness(tight?8:15,0,0,0);
         C<Border>("ToolCard").Padding=new Thickness(tight?10:19,14,tight?9:19,11);

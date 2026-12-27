@@ -62,7 +62,10 @@ internal static partial class NetworkChecks
         theme.SetValue(prefs,"Light");prefs.Apply();
         Size(1080,760);
         Check(Get<RadioButton>("Dashboard").IsChecked==true && Get<ScrollViewer>("OverviewPane").IsVisible &&
-            Label("StageDns")=="未验证" && Label("PathCaption").Contains("以太网"),"local path only at start");
+            Label("StageDns")=="未验证" && Label("HealthTitle").Contains("以太网"),"local path only at start");
+        var analysis=Get<Button>("PathDetails");
+        Check(Label("PathCaption")=="出口分析" && analysis.ToolTip.ToString().Contains("以太网") &&
+            System.Windows.Automation.AutomationProperties.GetName(analysis).Contains("以太网"),"path action identifies current exit");
         Shot("home");
         var info=ProductInfo.Create(ui.Window);
         Place(info);Flush();
@@ -71,9 +74,13 @@ internal static partial class NetworkChecks
         Check(texts.Length==3 && texts[0].Contains(ProductInfo.Source) && texts[1].Contains("GNU GENERAL PUBLIC LICENSE") &&
             texts[1].Contains("END OF TERMS AND CONDITIONS") && texts[2].Contains("SIL OPEN FONT LICENSE"),"embedded licenses and tagged source");
         info.Close();
-        foreach(var size in new[]{new Size(680,520),new Size(520,382),new Size(900,580),new Size(1080,760)}){
+        foreach(var size in new[]{new Size(680,520),new Size(520,382),new Size(1080,382),new Size(900,580),new Size(1080,760)}){
             Size(size.Width,size.Height);
             foreach(string button in new[]{"Dashboard","Devices","Guide","ShowPanel","Center","CheckExit","CheckDetails"})InWindow(button);
+            var pane=Get<ScrollViewer>("OverviewPane");
+            var hero=Get<Border>("OverviewHero");
+            var bottom=hero.TranslatePoint(new Point(0,hero.ActualHeight),pane);
+            Check(bottom.Y<=pane.ViewportHeight+1 && bottom.Y>hero.ActualHeight,"full overview actions in viewport "+size+" bottom="+bottom.Y+" available="+pane.ViewportHeight);
             if(size.Width<=680)Shot("overview-"+size.Width);
         }
         var probe=Get<Button>("CheckExit");
@@ -88,7 +95,7 @@ internal static partial class NetworkChecks
         change.Invoke(ui,null);Await(ui.Current);
         Check(Label("StageDns")=="未验证" && !probe.IsEnabled,"obsolete results dropped");
         ui.PollAdapters(true);Await(ui.Current);
-        Check(probe.IsEnabled && Label("PathCaption").Contains("以太网"),"topology refresh on dashboard, identical adapters");
+        Check(probe.IsEnabled && Label("HealthTitle").Contains("以太网"),"topology refresh on dashboard, identical adapters");
         Click("CheckExit");
         Check(Label("StageDns")=="未通过" && Label("StageWeb")=="未通过" && Label("StageGateway")=="有回应" && Label("HealthTitle").Contains("DNS"),"DNS error localized");
         Shot("home-issue");
@@ -128,6 +135,11 @@ internal static partial class NetworkChecks
         Check(center.C<Grid>("Decision").IsVisible && !center.Changed,"dashboard also opens preview");
         Tap(center.C<Button>("Decline"));Tap(center.C<Button>("Back"));
         Check(ui.Selected==selected && Get<RadioButton>("Dashboard").IsChecked==true,"dashboard return");
+        Click("PathDetails",false);center=ActiveWorkspace();Await(center.Current);
+        var exitCard=center.C<ComboBox>("Target").SelectedItem as Adapter;
+        Check(center.Kind=="Paths" && exitCard!=null && exitCard.Name=="以太网" && !center.Changed,"path analysis begins on actual exit without writing");
+        Tap(center.C<Button>("Back"));
+        Check(ui.Selected==selected && Label("CheckedAt").StartsWith(stamp),"analysis preserves the desk target and check time");
         var pick=quick.Devices.SelectedItem as Adapter;
         Check(pick!=null && pick.Id!=selected.Id,"initial panel choice");
         for(int i=0;i<2;i++){

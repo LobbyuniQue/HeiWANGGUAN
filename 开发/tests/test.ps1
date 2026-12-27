@@ -13,13 +13,12 @@ $opt=@('/nologo','/target:exe','/platform:x64','/langversion:5','/optimize+','/c
     ('/reference:'+(Join-Path $framework 'WPF\PresentationFramework.dll')),
     ('/resource:'+(Join-Path (Split-Path -Parent $root) 'LICENSE')+',LICENSE'),
     ('/resource:'+(Join-Path (Split-Path -Parent $root) '使用说明.md')+',Guide.md'),
-    ('/resource:'+(Join-Path $root 'src\CenterWindow.xaml')+',CenterWindow.xaml'),
-    ('/resource:'+(Join-Path $root 'src\NetworkWindow.xaml')+',NetworkWindow.xaml'),
     ('/win32manifest:'+(Join-Path $root 'src\demo.manifest')),('/out:'+$tester))
 $files=@('ProductInfo.cs','Overview.cs','ConnectionCheck.cs','网络工具.cs','NetworkModel.cs','AdminSession.cs','CenterModel.cs','CenterForm.cs','ResultTables.cs','WorkspaceShell.cs','StyleSettings.cs','AppStorage.cs','AppOptions.cs','RuleEngine.cs','RulePanel.cs','EditingState.cs','PortViewer.cs','Timeline.cs','PlanManager.cs','AdvancedTools.cs','QuickPanel.cs','Workspaces.cs','ProxyTools.cs','DnsTools.cs','QualityChecks.cs','PathTools.cs','CenterTools.cs','RouteEditor.cs','RecoveryView.cs','NetworkInsights.cs','LinkMonitor.cs','DesktopServices.cs','SampleCenter.cs','网卡管理.cs','系统重置页.cs','SampleBackend.cs','tests\NetworkChecks.cs','tests\OverviewChecks.cs','tests\UpgradeChecks.cs','tests\StudioChecks.cs','tests\ApplicationChecks.cs','tests\RuleChecks.cs') | ForEach-Object { if($_ -like 'tests\*'){Join-Path $root $_}else{Join-Path (Join-Path $root 'src') $_} }
 $identity=Join-Path $build 'Version.g.cs'
 $wnt=& (Join-Path $root 'Product.ps1') -Emit $identity
-$fonts=@(& (Join-Path $root 'fonts\Resource.ps1') -Output $tester)
+$layouts=& (Join-Path $root 'Views.ps1')
+$fonts=@(& (Join-Path $root 'fonts\Resource.ps1') -Output $tester -Layouts $layouts)
 & $csc @opt @fonts @files $identity
 if($LASTEXITCODE -ne 0){throw 'Test compilation failed'}
 if($Displays){

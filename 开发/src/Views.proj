@@ -1,0 +1,12 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0" DefaultTargets="CompileLayouts">
+  <UsingTask AssemblyFile="$(MSBuildBinPath)\WPF\PresentationBuildTasks.dll" TaskName="Microsoft.Build.Tasks.Windows.MarkupCompilePass1" />
+  <ItemGroup>
+    <Page Include="NetworkWindow.xaml;CenterWindow.xaml"/>
+    <References Include="$(MSBuildBinPath)\mscorlib.dll;$(MSBuildBinPath)\System.dll;$(MSBuildBinPath)\System.Core.dll;$(MSBuildBinPath)\System.Xaml.dll;$(MSBuildBinPath)\WPF\WindowsBase.dll;$(MSBuildBinPath)\WPF\PresentationCore.dll;$(MSBuildBinPath)\WPF\PresentationFramework.dll"/>
+  </ItemGroup>
+  <Target Name="CompileLayouts">
+    <Error Condition="'$(LayoutId)' == ''" Text="Build the layouts through Views.ps1." />
+    <MarkupCompilePass1 Language="C#" LanguageSourceExtension=".cs" PageMarkup="@(Page)" AssemblyName="HeiWANGGUAN"
+                        OutputType="winexe" References="@(References)" RootNamespace="HeiWANGGUAN" OutputPath="..\build\layouts\$(LayoutId)\"/>
+  </Target>
+</Project>

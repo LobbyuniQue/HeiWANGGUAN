@@ -17,8 +17,6 @@ $common = @('/nologo','/target:winexe','/platform:x64','/langversion:5','/optimi
     ('/reference:'+(Join-Path $framework 'WPF\PresentationFramework.dll')),
     ('/resource:'+(Join-Path $project 'LICENSE')+',LICENSE'),
     ('/resource:'+(Join-Path $project '使用说明.md')+',Guide.md'),
-    ('/resource:'+(Join-Path $src 'CenterWindow.xaml')+',CenterWindow.xaml'),
-    ('/resource:'+(Join-Path $src 'NetworkWindow.xaml')+',NetworkWindow.xaml'),
     ('/win32icon:'+(Join-Path $src 'app.ico')))
 $sources=@(
     (Join-Path $src 'Overview.cs'),
@@ -71,8 +69,9 @@ $sources+=$identity
 $normalOut = Join-Path $build $normal
 $demoOut = Join-Path $build $demo
 $fontScript=Join-Path $PSScriptRoot 'fonts\Resource.ps1'
-$appFont=@(& $fontScript -Output $normalOut)
-$demoFont=@(& $fontScript -Output $demoOut)
+$layouts=& (Join-Path $PSScriptRoot 'Views.ps1')
+$appFont=@(& $fontScript -Output $normalOut -Layouts $layouts)
+$demoFont=@(& $fontScript -Output $demoOut -Layouts $layouts)
 # Compile exact runtime script digests into the production assembly, never a writable sidecar.
 $pair=Join-Path $build 'ReleaseContent.g.cs'
 $psHash=(Get-FileHash -LiteralPath (Join-Path $project '网卡操作.ps1') -Algorithm SHA256).Hash

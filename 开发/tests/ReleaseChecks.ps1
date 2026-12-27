@@ -40,13 +40,31 @@ foreach ($entry in @{'Adapter'='网卡操作.ps1'; 'Batch'='重置Windows网络.
         throw "Embedded resource, compiled digest and source must agree: $($entry.Value)"
     }
 }
-foreach($layout in 'NetworkWindow.xaml','CenterWindow.xaml') {
-    $resource=$app.GetManifestResourceStream($layout)
-    $sha=[Security.Cryptography.SHA256]::Create()
-    try { $layoutDigest=[BitConverter]::ToString($sha.ComputeHash($resource)).Replace('-','') }
-    finally { $resource.Dispose(); $sha.Dispose() }
-    if ($layoutDigest -cne (Get-FileHash -LiteralPath (Join-Path $dev "src\$layout")).Hash) { throw "Stale embedded layout: $layout." }
-}
+# Resolve the same resource names as WPF and rebuild the layouts from source in a fresh folder.
+$layouts=& (Join-Path $dev 'Views.ps1')
+$packed=$app.GetManifestResourceStream($app.GetName().Name+'.g.resources')
+if(!$packed){throw 'Missing WPF resources.'}
+$reader=[Resources.ResourceReader]::new($packed)
+try{
+    $streams=@{}
+    $cursor=$reader.GetEnumerator()
+    while($cursor.MoveNext()){$streams[$cursor.Key]=$cursor.Value}
+    foreach($name in 'NetworkWindow','CenterWindow','AppHan'){
+        if($name -eq 'AppHan'){
+            $key='fonts/han.ttf'
+            $reference=Join-Path $dev 'fonts\AppHan.ttf'
+        }else{
+            $key=$name.ToLowerInvariant()+'.baml'
+            $reference=Join-Path $layouts ($name+'.baml')
+        }
+        $resource=$streams[$key]
+        if(!$resource -or !$resource.CanRead){throw "Missing resource $key"}
+        $sha=[Security.Cryptography.SHA256]::Create()
+        try{$digest=[BitConverter]::ToString($sha.ComputeHash($resource)).Replace('-','')}
+        finally{$sha.Dispose()}
+        if($digest -cne (Get-FileHash -LiteralPath $reference).Hash){throw "Stale WPF resource $key"}
+    }
+}finally{$reader.Dispose();$packed.Dispose()}
 $files=@{'Guide.md'='使用说明.md';'LICENSE'='LICENSE';'OFL.txt'='开发\fonts\OFL.txt'}
 foreach($key in $files.Keys){
     $stream=$app.GetManifestResourceStream($key)
@@ -169,7 +187,7 @@ $profiles=Join-Path (Split-Path -Parent $destination) '方案读写 仅示例数
 [IO.File]::Copy($program,(Join-Path $profiles $expected[0]))
 & $hostExe $profiles profiles
 if ($LASTEXITCODE) { throw 'Standalone local profile checks failed.' }
-Write-Output "Release $product verified. One EXE, production backend, manifest, embedded XAML, UTF-8, all three embedded SHA-256 digests, history and proxy."
+Write-Output "Release $product verified. One EXE, production backend, manifest, compiled WPF resources and font, UTF-8, all three embedded SHA-256 digests, history and proxy."
 if ($Launch) { Write-Output 'Launched packaged EXE with read-only arguments. No extra deployment files.' }
 Write-Output ('EXE SHA-256 '+(Get-FileHash -LiteralPath $program -Algorithm SHA256).Hash)
 if(!$Candidate){Write-Output ('Offline package SHA-256 '+(Get-FileHash -LiteralPath $package).Hash)}
