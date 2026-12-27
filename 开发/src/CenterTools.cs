@@ -487,12 +487,20 @@ internal sealed partial class CenterForm
         Populate(p.Values,true);Set("_Group",p.Extra("Group"));Set("_Bind","any");Set("_Wifi","");Set("_Rank","100");
         SetShortcutFields(new CenterItem());
     }
+    private static string NativeFilter(string filter)
+    {
+        // Translate display labels only. Keep every file pattern unchanged.
+        var parts=filter.Split('|');
+        for(int i=0;i+1<parts.Length;i+=2)parts[i]=parts[i+1];
+        return OfflineFont.Native(filter,String.Join("|",parts));
+    }
     private string OpenText(string title,string filter,int limit=65536)
     {
 #if NETWORK_DEMO
         Note("演示模式不读取本机文件。");return null;
 #else
-        var d=new OpenFileDialog{Title=title,Filter=filter,CheckFileExists=true,Multiselect=false};
+        var d=new OpenFileDialog{Title=OfflineFont.Native(title,"Open network data"),Filter=NativeFilter(filter),
+            CheckFileExists=true,Multiselect=false};
         if(d.ShowDialog(DialogOwner)!=true)return null;
         using(var stream=new FileStream(d.FileName,FileMode.Open,FileAccess.Read,FileShare.Read)){
             if(stream.Length>limit) throw new InvalidDataException("只接受不超过 "+(limit/1024)+" KiB 的文本。");
@@ -505,7 +513,9 @@ internal sealed partial class CenterForm
 #if NETWORK_DEMO
         Note("演示模式不向本机写入文件。");return null;
 #else
-        var d=new SaveFileDialog{Title=title,Filter=filter,FileName=name,AddExtension=true,DefaultExt=Path.GetExtension(name),OverwritePrompt=true};
+        var d=new SaveFileDialog{Title=OfflineFont.Native(title,"Export network data - store it privately"),Filter=NativeFilter(filter),
+            FileName=OfflineFont.Native(name,"HeiWANGGUAN-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+Path.GetExtension(name)),
+            AddExtension=true,DefaultExt=Path.GetExtension(name),OverwritePrompt=true};
         if(d.ShowDialog(DialogOwner)!=true)return null;
         if(!String.Equals(Path.GetExtension(name),Path.GetExtension(d.FileName),StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("请使用指定的文件扩展名。");
         File.WriteAllText(d.FileName,text,new UTF8Encoding(true)); return d.FileName;

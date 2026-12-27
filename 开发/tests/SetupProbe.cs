@@ -12,6 +12,92 @@ using System.Windows.Media.Imaging;
 internal static class SetupProbe
 {
     static string Hash(string file){using(var sha=SHA256.Create())using(var f=File.OpenRead(file))return BitConverter.ToString(sha.ComputeHash(f));}
+    static bool UsesSubset(Drawing drawing)
+    {
+        var word=drawing as GlyphRunDrawing;
+        if(word!=null)return word.GlyphRun.GlyphTypeface.FontUri.ToString().EndsWith("/fonts/han.ttf",StringComparison.OrdinalIgnoreCase)
+            && !word.GlyphRun.GlyphIndices.Contains((ushort)0);
+        var group=drawing as DrawingGroup;
+        return group!=null && group.Children.Any(x=>UsesSubset(x));
+    }
+    static bool HasEmbeddedRun(Visual visual)
+    {
+        if(UsesSubset(VisualTreeHelper.GetDrawing(visual)))return true;
+        for(int i=0;i<VisualTreeHelper.GetChildrenCount(visual);i++){
+            var child=VisualTreeHelper.GetChild(visual,i) as Visual;
+            if(child!=null && HasEmbeddedRun(child))return true;
+        }
+        return false;
+    }
+    static void CheckFallback(Assembly asm,string output,bool setup)
+    {
+        // Only a test message is displayed offscreen. No setup/rule action is bound to this window.
+        var fonts=asm.GetType("OfflineFont",true);
+        var create=fonts.GetMethod("CreatePrompt",BindingFlags.Static|BindingFlags.NonPublic);
+        var prompt=fonts.GetMethod("PromptResult",BindingFlags.Static|BindingFlags.NonPublic);
+        var family=(FontFamily)fonts.GetProperty("Family",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null,null);
+        var file=new Uri(family.BaseUri,"fonts/han.ttf");
+        foreach(var kind in new[]{MessageBoxButton.YesNo,MessageBoxButton.OKCancel,MessageBoxButton.OK})
+        foreach(var decision in new[]{"close","default","accept"}){
+            var text=setup?"将用网管替换这台电脑上的 Windows 网络工具和开始菜单入口。\n原用户资料保留。":"首次必须在 60 秒内手动保留，之后每次均须通过业务验证。";
+            var title=setup?"确认接替旧版":"逐条授权";
+            var box=(Window)create.Invoke(null,new object[]{null,text,title,kind,MessageBoxImage.Warning});
+            box.WindowStartupLocation=WindowStartupLocation.Manual;box.Left=box.Top=-15000;box.ShowInTaskbar=false;
+            box.ShowActivated=false;
+            var root=(DockPanel)box.Content;
+            var bar=root.Children.OfType<StackPanel>().Single();
+            var options=bar.Children.OfType<Button>().ToArray();
+            if(!box.FontFamily.Source.Contains("Offline Han UI"))throw new Exception("Missing fallback");
+            // Simulate a machine without YaHei. Preserve the font URI used in production.
+            box.FontFamily=new FontFamily(family.BaseUri,"./fonts/#Offline Han UI, Segoe UI");
+            foreach(var b in options)b.FontFamily=box.FontFamily;
+            var safe=options.Last();
+            if(options.Length!=(kind==MessageBoxButton.OK?1:2) || !safe.IsDefault || !safe.IsCancel ||
+                (options.Length==2 && options[0].IsDefault))throw new Exception("Expected a non-destructive default");
+            if(kind!=MessageBoxButton.OK && !new[]{"否","取消"}.Contains((string)safe.Content))throw new Exception("Unsafe default label");
+            Exception fault=null;
+            box.ContentRendered+=delegate{
+                try{
+                    if(!box.IsVisible || !safe.IsVisible || !root.IsArrangeValid ||
+                        !box.FontFamily.Source.Contains("Offline Han UI"))throw new InvalidOperationException("Offscreen fallback unavailable");
+                    if(kind==MessageBoxButton.YesNo && decision=="close"){
+                        if(!HasEmbeddedRun(root.Children.OfType<TextBlock>().Single()) || options.Any(b=>!HasEmbeddedRun(b)))
+                            throw new Exception("Prompt heading or buttons not rendered with the offline font.");
+                        var margin=root.Margin;
+                        var image=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth+margin.Left+margin.Right),
+                            (int)Math.Ceiling(root.ActualHeight+margin.Top+margin.Bottom),96,96,PixelFormats.Pbgra32);
+                        var layer=new DrawingVisual();
+                        using(var paint=layer.RenderOpen()){
+                            paint.DrawRectangle(box.Background,null,new Rect(0,0,image.PixelWidth,image.PixelHeight));
+                            paint.DrawRectangle(new VisualBrush(root),null,new Rect(margin.Left,margin.Top,root.ActualWidth,root.ActualHeight));
+                        }
+                        image.Render(layer);
+                        var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(image));
+                        using(var stream=File.Create(Path.Combine(output,setup?"setup-confirm.png":"rule-confirm.png")))png.Save(stream);
+                    }
+                    if(decision=="close")box.Close();
+                    else (decision=="default"?safe:options[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }catch(Exception e){fault=e;if(box.IsVisible)box.Close();}
+            };
+            var limit=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(8)};
+            limit.Tick+=delegate{limit.Stop();fault=new TimeoutException();if(box.IsVisible)box.Close();};
+            limit.Start();
+            MessageBoxResult result;
+            try{result=(MessageBoxResult)prompt.Invoke(null,new object[]{box,kind});}
+            finally{limit.Stop();}
+            if(fault!=null)throw fault;
+            var expected=kind==MessageBoxButton.OK?MessageBoxResult.OK:
+                kind==MessageBoxButton.YesNo?(decision=="accept"?MessageBoxResult.Yes:MessageBoxResult.No):
+                decision=="accept"?MessageBoxResult.OK:MessageBoxResult.Cancel;
+            if(result!=expected)throw new Exception("Fallback result mismatch: "+kind+"/"+decision);
+        }
+        var resource=Application.GetResourceStream(file);
+        if(resource==null)throw new IOException("No packaged font at "+file);
+        using(var stream=resource.Stream)if(stream.ReadByte()<0)throw new IOException("Font resource empty");
+        var glyphs=new GlyphTypeface(file).CharacterToGlyphMap;
+        if("网管请核对是否确定取消错误".Any(ch=>!glyphs.ContainsKey(ch)))throw new InvalidOperationException("Missing prompt glyph");
+        Console.WriteLine((setup?"Setup":"Application")+" fallback: embedded glyphs, modal close, safe default and explicit test action verified.");
+    }
     [STAThread]
     static int Main(string[] args)
     {
@@ -87,6 +173,8 @@ internal static class SetupProbe
                 using(var sha=SHA256.Create())
                     if(!sha.ComputeHash(source).SequenceEqual(sha.ComputeHash(app)))throw new Exception("License texts differ");
             }
+            CheckFallback(asm,output,true);
+            CheckFallback(Assembly.LoadFrom(args[1]),output,false);
             var wizard=asm.GetType("InstallerWindow",true);
             var instance=Activator.CreateInstance(wizard,true);
             var w=(Window)wizard.GetField("Window",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(instance);
@@ -109,7 +197,7 @@ internal static class SetupProbe
                 throw new Exception("Installer accessible palette mismatch");
             update.Invoke(instance,new object[]{SystemParameters.HighContrast});
             w.Close();
-            Console.WriteLine("Conflict preserved, actual WPF wizard rendered in two sizes. Install was not invoked.");
+            Console.WriteLine("Conflict preserved, actual WPF wizard rendered in three sizes. Install was not invoked.");
             return 0;
         }catch(Exception e){Console.Error.WriteLine(e.GetBaseException());return 1;}
     }

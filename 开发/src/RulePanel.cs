@@ -78,7 +78,7 @@ internal sealed partial class NetworkForm
     private void OpenRules()
     {
         if(ruleError!=""){
-            MessageBox.Show(Window,"自动化已停用。请先核对本地数据和备份记录。\n"+ruleError,"规则需要复核",MessageBoxButton.OK,MessageBoxImage.Warning);return;
+            OfflineFont.Show(Window,"自动化已停用。请先核对本地数据和备份记录。\n"+ruleError,"规则需要复核",MessageBoxButton.OK,MessageBoxImage.Warning);return;
         }
         if(ruleBook==null || Closed || appDialogOpen || ruleScanning || ruleWriting || busy || pending!=null ||
            adminPending || (activeCenter!=null && activeCenter.Busy)){
@@ -224,14 +224,14 @@ internal sealed partial class NetworkForm
             if(ruleBook.HasConflict(existing)){ui.Note("此网络已有自动执行规则，请先暂停或撤销旧规则。",true);return;}
             if(!demo && !AdminDraft.Elevated){ui.Note("请手动以管理员身份启动。规则不会请求自动提权。",true);return;}
             try{if(!demo)RequireAutomation();}catch(Exception ex){ui.Note(ex.GetBaseException().Message,true);return;}
-            if(MessageBox.Show(ui.View,RuleSummaryText(existing)+"\n\n允许此规则在前台或托盘按本次试算的原值和顺序执行？\n首次必须在 60 秒内手动保留，之后每次均须通过业务验证。失败或超时将尝试恢复并暂停。",
+            if(OfflineFont.Show(ui.View,RuleSummaryText(existing)+"\n\n允许此规则在前台或托盘按本次试算的原值和顺序执行？\n首次必须在 60 秒内手动保留，之后每次均须通过业务验证。失败或超时将尝试恢复并暂停。",
                 "逐条授权",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             existing.Grant=tested;existing.Paused=false;existing.Proof=existing.Latest="";
             save(existing,"已授权。首次保留仍需手动确认。");
         });
         remove=ui.Button("删除",()=>{
             if(existing==null || existing.Busy)return;
-            if(MessageBox.Show(ui.View,"删除规则「"+existing.Label+"」？原方案、当前网络和备份不变。","删除规则",
+            if(OfflineFont.Show(ui.View,"删除规则「"+existing.Label+"」？原方案、当前网络和备份不变。","删除规则",
                 MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){
                 ruleBook.Rules.Remove(existing);save(null,"已删除规则。");
             }
@@ -241,7 +241,7 @@ internal sealed partial class NetworkForm
             var q=new CenterRequest("Read","RuleReview");
             if(!demo){var api=WorkspaceChannel();var result=await Task.Run(()=>api.Send(q,null));result.Check(q);
                 if(result.Status!="已核实")throw new InvalidOperationException("仍有状态待复核。");}
-            if(MessageBox.Show(ui.View,"请先在备份与还原中核对上次执行结果和当前配置。\n已完成人工复核并解除待处理状态？本条会撤销授权并保留暂停。","复核中断的规则",
+            if(OfflineFont.Show(ui.View,"请先在备份与还原中核对上次执行结果和当前配置。\n已完成人工复核并解除待处理状态？本条会撤销授权并保留暂停。","复核中断的规则",
                 MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             existing.Pending="";existing.Withdraw();existing.Paused=true;existing.LastResult="人工复核后解除。尚未重新授权。";save(existing,"已解除，未自动重试。");
         }));
@@ -287,7 +287,7 @@ internal sealed partial class NetworkForm
             if(existing==null && ruleBook.Rules.Count>=32){ui.Note("最多保存 32 条规则。",true);return;}
             if(existing!=null){
                 if(existing.Busy)return;
-                if(existing.Granted && MessageBox.Show(ui.View,"保存会撤销本条授权和首次保留记录。继续？","更新规则",MessageBoxButton.YesNo,
+                if(existing.Granted && OfflineFont.Show(ui.View,"保存会撤销本条授权和首次保留记录。继续？","更新规则",MessageBoxButton.YesNo,
                     MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                 ruleBook.Rules[ruleBook.Rules.IndexOf(existing)]=draft;
             }else ruleBook.Rules.Add(draft);

@@ -175,7 +175,7 @@ internal sealed partial class NetworkForm
         var choose=ui.Button("选择旧版目录…",delegate{
             if(demo)return;
             string folder;
-            using(var browser=new Forms.FolderBrowserDialog{Description="选择旧版 logs 或它所在的文件夹",ShowNewFolderButton=false}){
+            using(var browser=new Forms.FolderBrowserDialog{Description=OfflineFont.Native("选择旧版 logs 或它所在的文件夹","Select the old logs folder or its parent folder"),ShowNewFolderButton=false}){
                 if(browser.ShowDialog()!=Forms.DialogResult.OK)return;
                 folder=browser.SelectedPath;
             }

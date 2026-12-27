@@ -26,19 +26,19 @@ internal sealed partial class NetworkForm
         C<Button>("RuleSummary").Click+=delegate{if(studio.OpenRules!=null)studio.OpenRules();};
         C<TextBlock>("DeviceName").SetBinding(FrameworkElement.ToolTipProperty,new System.Windows.Data.Binding("Text"){Source=C<TextBlock>("DeviceName")});
         C<TextBlock>("DeviceModel").SetBinding(FrameworkElement.ToolTipProperty,new System.Windows.Data.Binding("Text"){Source=C<TextBlock>("DeviceModel")});
-        // An empty search box can measure to zero. Give the first editor
-        // a viewport while WPF connects input services for the new window.
-        Window.Loaded+=delegate{
-            if(demo || initialWarm || page!=Page.Dashboard || studio.Performance==PerformanceMode.Eco)return;
-            var viewport=new Size(180,35);
-            filter.Measure(viewport);
-            filter.Arrange(new Rect(viewport));
+        // Both views occupy the same grid cell. Let WPF measure the hidden
+        // workbench alongside the overview without displaying or focusing it.
+        // Release the unused layout immediately after the first frame.
+        var pane=C<Grid>("Body");
+        Window.SourceInitialized+=delegate{
+            if(!demo && page==Page.Dashboard && studio.Performance!=PerformanceMode.Eco &&
+                pane.Visibility==Visibility.Collapsed)pane.Visibility=Visibility.Hidden;
         };
         Window.ContentRendered+=delegate{
             if(!Closed && !demo && !initialWarm){
                 initialWarm=true;
+                if(pane.Visibility==Visibility.Hidden)pane.Visibility=Visibility.Collapsed;
                 ConfigurePerformance(studio.Performance);
-                PrepareWorkbench();
             }
         };
         studio.Changed+=delegate{
@@ -120,37 +120,6 @@ internal sealed partial class NetworkForm
         DrawOverview();
     }
     private bool initialWarm;
-    // Prepare only the first list viewport, then let WPF lay out the rest
-    // once. Both passes yield to keyboard, mouse and rendering work.
-    private void PrepareWorkbench()
-    {
-        if(studio.Performance==PerformanceMode.Eco || page!=Page.Dashboard)return;
-        bool listReady=false;
-        var idle=new DispatcherTimer(DispatcherPriority.ApplicationIdle,Window.Dispatcher){
-            Interval=TimeSpan.FromMilliseconds(140)
-        };
-        idle.Tick+=delegate{
-            idle.Stop();
-            if(!CanStart || studio.Performance==PerformanceMode.Eco || page!=Page.Dashboard ||
-                !Window.IsVisible || Window.WindowState==WindowState.Minimized)return;
-            var pane=C<Grid>("Body");
-            if(pane.Visibility!=Visibility.Collapsed || C<Grid>("AdapterPane").Visibility!=Visibility.Visible)return;
-            if(!listReady){
-                var frame=C<ScrollViewer>("OverviewPane").RenderSize;
-                var size=new Size(frame.Width/3,frame.Height/2);
-                adapters.Measure(size);
-                adapters.Arrange(new Rect(size));
-                listReady=true;
-                idle.Start();
-                return;
-            }
-            pane.Visibility=Visibility.Hidden;
-            Window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle,new Action(delegate{
-                if(pane.Visibility==Visibility.Hidden)pane.Visibility=Visibility.Collapsed;
-            }));
-        };
-        idle.Start();
-    }
     private void ConfigurePerformance(PerformanceMode mode)
     {
         scanTimer.Interval=TimeSpan.FromMilliseconds(mode==PerformanceMode.Eco?1250:mode==PerformanceMode.Fast?250:500);

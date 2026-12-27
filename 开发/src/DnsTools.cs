@@ -439,7 +439,7 @@ internal sealed partial class CenterForm
     {
         var choices=C<ComboBox>("_DnsFavorites");int selected=choices.SelectedIndex;
         if(selected<0 || selected>=resolverSets.Count)return;
-        if(MessageBox.Show(DialogOwner,"仅移除本地收藏，系统 DNS 不变。\r\n"+choices.SelectedItem,
+        if(OfflineFont.Show(DialogOwner,"仅移除本地收藏，系统 DNS 不变。\r\n"+choices.SelectedItem,
             "移除 DNS 收藏",MessageBoxButton.OKCancel,MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;
         var current=StudioSettings.GetList("Dns",demo);
         if(!current.SequenceEqual(resolverSets.SelectMany(x=>x))){RefreshFavorites();Note("收藏夹已变化，请重新选择。",true);return;}

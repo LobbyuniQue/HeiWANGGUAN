@@ -55,7 +55,7 @@ def generate(name, files, basic=False):
     assert all(c in test.getBestCmap() for c in chars if 0x4e00<=c<=0x9fff)
     print(name,len(test.getBestCmap()),dest.stat().st_size,sha256(dest.read_bytes()).hexdigest())
 
-common = [DEV/'src'/'RuntimeSupport.cs', DEV/'src'/'ProductInfo.cs']
+common = [DEV/'src'/'RuntimeSupport.cs', DEV/'src'/'ProductInfo.cs', HERE/'OfflineFont.cs']
 if (DEV/'setup').is_dir():
     generate('SetupHan', sources(DEV/'setup')+common)
-generate('AppHan', sources(DEV/'src')+[DEV.parent/'使用说明.md',DEV.parent/'网卡操作.ps1'],True)
+generate('AppHan', sources(DEV/'src')+[HERE/'OfflineFont.cs',DEV.parent/'使用说明.md',DEV.parent/'网卡操作.ps1'],True)

@@ -51,11 +51,11 @@ internal static class NetworkTool
         {
 #if !NETWORK_DEMO
             string problem=RuntimeSupport.Problem();
-            if(problem!=""){MessageBox.Show(problem,"网管",MessageBoxButton.OK,MessageBoxImage.Warning);return 1;}
+            if(problem!=""){OfflineFont.Show(problem,"网管",MessageBoxButton.OK,MessageBoxImage.Warning);return 1;}
             if(args.Length==0){
                 instance=EnterDesktop();
                 if(instance==null){
-                    MessageBox.Show("网管正在安装，或此账户已有窗口在运行。请等待安装结束，或从任务栏、托盘和其他登录会话查找原窗口。","网管",MessageBoxButton.OK,MessageBoxImage.Information);
+                    OfflineFont.Show("网管正在安装，或此账户已有窗口在运行。请等待安装结束，或从任务栏、托盘和其他登录会话查找原窗口。","网管",MessageBoxButton.OK,MessageBoxImage.Information);
                     return 0;
                 }
             }
@@ -81,7 +81,7 @@ internal static class NetworkTool
         }
         catch(Exception ex)
         {
-            MessageBox.Show("网管无法继续运行。\r\n"+ex.Message,"网管",MessageBoxButton.OK,MessageBoxImage.Error);
+            OfflineFont.Show("网管无法继续运行。\r\n"+ex.Message,"网管",MessageBoxButton.OK,MessageBoxImage.Error);
             return 1;
         }finally{if(instance!=null)instance.Dispose();}
     }

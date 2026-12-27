@@ -203,7 +203,8 @@ internal sealed partial class NetworkForm
     {
         if(Closed || tray==null)return;
         balloonAction=click;
-        tray.ShowBalloonTip(5500,"网管",message,Forms.ToolTipIcon.Info);
+        tray.ShowBalloonTip(5500,OfflineFont.Native("网管","HeiWANGGUAN"),
+            OfflineFont.Native(message,"A network event needs review. Open HeiWANGGUAN for details."),Forms.ToolTipIcon.Info);
     }
     private void RetryInitialCapture()
     {

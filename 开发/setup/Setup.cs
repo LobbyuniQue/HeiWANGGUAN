@@ -273,14 +273,14 @@ internal sealed class InstallerWindow
             try{old=PackageContent.Inspect();}
             catch(Exception e){Result(e.GetBaseException().Message,true);return;}
             if(!LegacyInstall.Approved(old,consent)){Refresh();Result("安装信息已经变化，请确认最新版本。",true);return;}
-            if(old!=null && MessageBox.Show(Window,
+            if(old!=null && OfflineFont.Show(Window,
                 "将用网管替换这台电脑上的 Windows 网络工具 "+old.Version+" 和开始菜单入口。\n\n"+
                 "原用户资料保留。各账户首次打开网管时会复制并核对自己的方案和恢复记录。旧版规则将全部暂停，需要重新授权。\n\n继续安装并接替吗？",
                 "确认接替旧版",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){
                 Result("已取消接替，原程序保持不变。",false);return;
             }
             if(PackageContent.InUse()){Result("请先等待网络任务完成，并退出正在运行的网络工具（含托盘）。",true);return;}
-        }else using(var browser=new Forms.FolderBrowserDialog{Description="选择解压目录，将只写入 HeiWANGGUAN.exe",ShowNewFolderButton=true}){
+        }else using(var browser=new Forms.FolderBrowserDialog{Description=OfflineFont.Native("选择解压目录，将只写入 HeiWANGGUAN.exe","Select a folder for HeiWANGGUAN.exe"),ShowNewFolderButton=true}){
             if(browser.ShowDialog()!=Forms.DialogResult.OK)return;
             dir=browser.SelectedPath;
         }
@@ -312,7 +312,7 @@ internal sealed class InstallerWindow
             var app=new Application();
             return app.Run(new InstallerWindow().Window);
         }catch(Exception e){
-            if(args.Length==0)MessageBox.Show(e.GetBaseException().Message,"网管 · HeiWANGGUAN");
+            if(args.Length==0)OfflineFont.Show(e.GetBaseException().Message,"网管 · HeiWANGGUAN");
             return 1;
         }
     }

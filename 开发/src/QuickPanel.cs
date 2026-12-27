@@ -324,7 +324,10 @@ internal sealed partial class NetworkForm
             var cards=inventory.Where(a=>a.State=="Up").ToArray();
             var text="网管 · "+cards.Length+" 张在线 · 出口 "+homeExit;
             if(connection!=null)text+=" · "+connection.Title;
-            tray.Text=text.Length<=63?text:text.Substring(0,62)+"…";
+            text=OfflineFont.Native(text,"HeiWANGGUAN - "+cards.Length+" online"+
+                (connection==null?"":connection.Issue?" - check needs review":" - check passed"));
+            if(text.Length>63)text=text.Substring(0,Char.IsHighSurrogate(text[61])?61:62)+"…";
+            tray.Text=text;
         }
     }
     private string keyConflicts="";

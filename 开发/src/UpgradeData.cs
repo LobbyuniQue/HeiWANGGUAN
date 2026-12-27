@@ -248,7 +248,7 @@ internal sealed partial class LegacyImport
         exit.Click+=delegate{view.Close();};
         retry.Click+=delegate{begin(false);};
         empty.Click+=delegate{
-            if(MessageBox.Show(view,"改用空白资料？网管将单独保存新记录，以后不会自动合并旧资料。旧版原件仍保留在原处。请先完成旧版未完成的恢复操作。","使用独立资料",
+            if(OfflineFont.Show(view,"改用空白资料？网管将单独保存新记录，以后不会自动合并旧资料。旧版原件仍保留在原处。请先完成旧版未完成的恢复操作。","使用独立资料",
                 MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes)begin(true);
         };
         view.Loaded+=delegate{begin(false);};
