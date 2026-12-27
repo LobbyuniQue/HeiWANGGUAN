@@ -1,0 +1,283 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="网管 · 配置中心" Width="942" Height="720" MinWidth="560" MinHeight="420"
+        WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="14"
+        Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" Language="zh-CN" UseLayoutRounding="True"
+        SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <Style x:Key="NavigationGroup" TargetType="Expander">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Expander">
+            <StackPanel>
+              <ToggleButton Name="HeaderToggle" Cursor="Hand" Foreground="{TemplateBinding Foreground}" MinHeight="30"
+                            Content="{TemplateBinding Header}" ToolTip="{TemplateBinding Tag}"
+                            AutomationProperties.Name="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                            IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border Name="Frame" CornerRadius="6" BorderThickness="1" Background="Transparent" Padding="7,3">
+                      <DockPanel>
+                        <Path Name="Chevron" DockPanel.Dock="Right" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.4"
+                              StrokeLineJoin="Round" Data="M2,1 L6,5 2,9" Margin="5,0,4,0" VerticalAlignment="Center"/>
+                        <ContentPresenter VerticalAlignment="Center"/>
+                      </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Data" Value="M0,3 L4,7 8,3"/></Trigger>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{DynamicResource Subtle}"/></Trigger>
+                      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Teal}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter Name="Items" Visibility="Collapsed"/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Items" Property="Visibility" Value="Visible"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Section" TargetType="ListBoxItem">
+      <Setter Property="Height" Value="37"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,1"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border Name="Box" Background="Transparent" CornerRadius="7" Padding="8,0">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Subtle}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Tint}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Teal}"/><Setter Property="FontWeight" Value="SemiBold"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Box" Property="BorderThickness" Value="1"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Teal}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="LineHeight" Value="21"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Ink}"/>
+      <Setter Property="Padding" Value="9,6"/>
+      <Setter Property="MinHeight" Value="34"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource InputEdge}"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border Name="Box" CornerRadius="6" Background="{TemplateBinding Background}"
+                    BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}">
+              <ScrollViewer Name="PART_ContentHost" Focusable="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Teal}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".58"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid Name="CenterRoot" Background="{DynamicResource Canvas}">
+    <Grid Name="Editor">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="18,11">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Border CornerRadius="9" Width="33" Height="33" Background="{DynamicResource ActionBlue}">
+              <Path Stroke="{DynamicResource OnAction}" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.7" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Data="M0 2 H3 M8 2 H18 M0 9 H11 M16 9 H18 M0 16 H5 M10 16 H18 M3 0 H8 V4 H3 Z M11 7 H16 V11 H11 Z M5 14 H10 V18 H5 Z"/>
+            </Border>
+            <Button Name="OpenNav" Content="功能" Margin="7,0,0,0" Visibility="Collapsed" AutomationProperties.Name="展开功能导航"/>
+          <TextBlock Name="CenterName" Text="配置中心" FontWeight="Bold" FontSize="18" VerticalAlignment="Center" Margin="10,0,16,0"/>
+          </StackPanel>
+          <Grid Grid.Column="1" Margin="8,0">
+            <ComboBox Name="Target" AutomationProperties.Name="当前网卡" HorizontalAlignment="Stretch" ToolTip="{Binding SelectedItem.Summary,RelativeSource={RelativeSource Self}}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel ToolTip="{Binding Summary}">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                      <TextBlock Text="{Binding StateName}" Foreground="{DynamicResource Muted}" FontSize="13" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding SpeedLabel}" Margin="8,0,0,0" Foreground="{DynamicResource Muted}" FontSize="13" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center"><Run Text="{Binding Name,Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  ·  "/><Run Text="{Binding Description,Mode=OneWay}"/></TextBlock>
+                  </DockPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Name="Global" Visibility="Collapsed" Text="本机范围" VerticalAlignment="Center" Foreground="{DynamicResource Warning}" TextTrimming="CharacterEllipsis"/>
+          </Grid>
+          <StackPanel Grid.Column="2" Orientation="Horizontal">
+            <Button Name="Theme" Content="设置" Style="{DynamicResource Soft}" FontSize="13" Padding="6,4" ToolTip="性能模式、数据迁移与外观"/>
+          <Button Name="Find" Style="{DynamicResource Soft}" Content="搜索  Ctrl+K" ToolTip="搜索配置中心功能 (Ctrl+K)" AutomationProperties.Name="搜索功能 (Ctrl+K)"/>
+            <Button Name="Back" Content="返回主窗口" Margin="6,0,0,0" ToolTip="返回主窗口 (Esc)"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Grid Name="Panels" Grid.Row="1" Margin="16,14,16,12">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="158"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Border Name="Navigator" Background="{DynamicResource Surface}" CornerRadius="12" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="8">
+          <DockPanel>
+            <Button Name="NavMode" DockPanel.Dock="Bottom" Content="全部功能" FontSize="12" MinHeight="27" Padding="6,2" Style="{DynamicResource Soft}"/>
+            <Grid>
+              <ScrollViewer Name="NavScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel Name="NavGroups"/>
+              </ScrollViewer>
+          <ListBox Name="Sections" Visibility="Collapsed" ItemContainerStyle="{StaticResource Section}" BorderThickness="0" Background="Transparent"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   ScrollViewer.CanContentScroll="False" AutomationProperties.Name="配置项目"/>
+            </Grid>
+          </DockPanel>
+        </Border>
+        <Border Grid.Column="2" Background="{DynamicResource Surface}" CornerRadius="11" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <ScrollViewer Name="FormScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Name="FormBody" Margin="20,16,20,10">
+                <DockPanel LastChildFill="True">
+                  <Button Name="PinPage" DockPanel.Dock="Right" Content="☆" FontSize="19" Padding="6,0" MinWidth="34" Style="{DynamicResource Soft}" ToolTip="置顶当前功能" AutomationProperties.Name="置顶当前功能"/>
+                <Button Name="ShowPlans" DockPanel.Dock="Right" Visibility="Collapsed" Content="方案" MinHeight="30" FontSize="13" Margin="5,0,0,0" Padding="9,3"/>
+                <Button Name="Capture" DockPanel.Dock="Right" Style="{DynamicResource Soft}" Content="备份现状" Visibility="Collapsed" Margin="5,0,0,0"
+                          ToolTip="重新读取当前网卡的 IP、网关和 DNS，另存为本机方案，不改变当前表单"/>
+                  <Button Name="Related" DockPanel.Dock="Right" Style="{DynamicResource Soft}" Content="显示已禁用设备" Visibility="Collapsed" Margin="5,0,0,0"/>
+                  <TextBlock Name="Heading" VerticalAlignment="Center" FontSize="21" FontWeight="Bold" TextWrapping="Wrap"/>
+                </DockPanel>
+                <TextBlock Name="Explanation" Style="{StaticResource Hint}" Margin="0,4,0,12"/>
+                <StackPanel Name="ProfileBox" Visibility="Collapsed" Margin="0,0,0,6">
+                  <TextBlock Text="已存方案" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                  <DockPanel LastChildFill="True">
+                    <Button Name="RemoveProfile" DockPanel.Dock="Right" Content="删除" Margin="8,0,0,0" IsEnabled="False"/>
+                    <Button Name="LoadProfiles" DockPanel.Dock="Right" Content="刷新方案" Margin="8,0,0,0"/>
+                    <ComboBox Name="Profiles" AutomationProperties.Name="选择已保存方案">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate><DockPanel ToolTip="{Binding Detail}"><Border Width="4" Margin="0,2,8,2" CornerRadius="2" Background="{Binding ProfileColor}"/><TextBlock Text="{Binding ProfileLabel}" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis"/></DockPanel></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                  </DockPanel>
+                </StackPanel>
+                <StackPanel Name="PageTools"/>
+                <StackPanel Name="ListBoxPanel" Visibility="Collapsed" Margin="0,0,0,9">
+                  <TextBlock Name="ListLabel" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                  <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="7" Padding="4">
+                    <ListBox Name="Rows" Background="Transparent" BorderThickness="0" MinHeight="50" MaxHeight="156"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="现有条目">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate>
+                      <StackPanel>
+                        <TextBlock Text="{Binding HistoryHeading}" Foreground="{DynamicResource Teal}" FontSize="12" FontWeight="SemiBold" Margin="5,5,5,0">
+                          <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                            <DataTrigger Binding="{Binding HistoryHeading}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                          </Style.Triggers></Style></TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Title}" ToolTip="{Binding Detail}" Padding="5,5" TextWrapping="Wrap" FontSize="13"/>
+                      </StackPanel>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </Border>
+                </StackPanel>
+                <WrapPanel Name="FamilyTabs" Visibility="Collapsed" Margin="0,2,0,6">
+                <RadioButton Name="Show4" GroupName="IPFamily" Style="{DynamicResource Mode}" Content="IPv4" IsChecked="True" Margin="0,0,5,0"/>
+                <RadioButton Name="Show6" GroupName="IPFamily" Style="{DynamicResource Mode}" Content="IPv6" Margin="0,0,5,0"/>
+                <RadioButton Name="ShowBoth" GroupName="IPFamily" Style="{DynamicResource Mode}" Content="双栈"/>
+              </WrapPanel>
+              <StackPanel Name="Fields"/>
+                <StackPanel Name="MoreTools"/>
+                <Border Name="DetailPanel" Background="{DynamicResource Subtle}" CornerRadius="8" Padding="11" Margin="0,10,0,0" Visibility="Collapsed">
+                <Expander Name="DetailFold" Header="查看详细记录" IsExpanded="True" Padding="0,5,0,0" HorizontalContentAlignment="Stretch">
+                  <TextBox Name="Detail" IsReadOnly="True" Background="Transparent" BorderThickness="0" Padding="0" FontSize="13"
+                           TextWrapping="Wrap" IsReadOnlyCaretVisible="True" AutomationProperties.Name="配置详情与诊断结果"/>
+                </Expander>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+            <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="13,10">
+              <DockPanel>
+              <TextBlock Name="DraftState" Foreground="{DynamicResource Muted}" Visibility="Collapsed" DockPanel.Dock="Left" Width="160" VerticalAlignment="Center" Margin="4,0,5,0" FontSize="13" TextTrimming="CharacterEllipsis"/>
+              <WrapPanel Name="Actions" HorizontalAlignment="Right">
+                <Button Name="Read" Content="读取现状" Margin="3,2" ToolTip="读取该项目 (F5)"/>
+                <Button Name="Save" Content="保存方案" ToolTip="将表单中的值保存为本机方案" Margin="3,2" Visibility="Collapsed"/>
+                <Button Name="Preview" Content="预览更改" Style="{DynamicResource Primary}" Margin="3,2" ToolTip="只核对，不写入 (Ctrl+Enter)"/>
+              </WrapPanel>
+              </DockPanel>
+            </Border>
+          </Grid>
+        </Border>
+      </Grid>
+      <Border Grid.Row="2" Background="{DynamicResource Surface}" Padding="18,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
+        <DockPanel>
+          <Button Name="CancelRead" DockPanel.Dock="Right" Style="{DynamicResource Soft}" Margin="5,0,0,0" Visibility="Collapsed" Content="取消查询"/>
+          <ProgressBar Name="Working" DockPanel.Dock="Left" Foreground="{DynamicResource Teal}" Height="4" Width="54" Margin="0,0,12,0" Visibility="Collapsed"/>
+          <TextBlock Name="Notice" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" MaxHeight="66" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+      </Border>
+    </Grid>
+    <Grid Name="Commands" Visibility="Collapsed" Background="#68101D36" KeyboardNavigation.TabNavigation="Cycle">
+      <Border Background="{DynamicResource Surface}" CornerRadius="13" MaxWidth="525" MaxHeight="420" Padding="20" Margin="18" VerticalAlignment="Center">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <DockPanel Margin="0,0,0,8">
+            <Button Name="CloseSearch" Content="关闭" DockPanel.Dock="Right" ToolTip="关闭搜索 (Esc)"/>
+            <TextBlock FontWeight="Bold" VerticalAlignment="Center" Text="搜索功能" FontSize="18"/>
+          </DockPanel>
+          <TextBox Name="CommandFilter" Grid.Row="1" MaxLength="80" AutomationProperties.Name="按名称或关键词搜索配置功能"/>
+          <ListBox Name="CommandList" Grid.Row="2" Margin="0,9,0,8" MinHeight="62" ItemContainerStyle="{StaticResource Section}" BorderThickness="0"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="可打开的功能" />
+          <TextBlock Name="CommandStatus" Grid.Row="3" Style="{StaticResource Hint}" Text="↑ ↓ 选择    Enter 打开    Esc 返回"/>
+        </Grid>
+      </Border>
+    </Grid>
+    <Grid Name="Decision" Visibility="Collapsed" Background="#68101D36" KeyboardNavigation.TabNavigation="Cycle">
+      <Border Name="Sheet" Background="{DynamicResource Surface}" CornerRadius="14" MaxWidth="620" Padding="22,18" Margin="19" VerticalAlignment="Center">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <TextBlock Name="DecisionTitle" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <ScrollViewer Name="ConfirmScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,3,0">
+              <TextBlock Name="DecisionWarning" TextWrapping="Wrap" LineHeight="22" FontSize="14" Foreground="{DynamicResource Warning}"/>
+              <ProgressBar Name="Clock" Height="6" Foreground="{DynamicResource Teal}" Visibility="Collapsed" Margin="0,13,0,3"/>
+              <Border Name="ChangeFrame" CornerRadius="9" BorderBrush="{DynamicResource Line}" BorderThickness="1" Margin="0,13,0,6" Visibility="Collapsed">
+                <Grid Name="ChangeRows" />
+              </Border>
+              <Expander Name="Technical" Header="技术详情与完整原值" Margin="0,6,0,3" Visibility="Collapsed"/>
+              <Border Name="TechnicalBody" CornerRadius="8" Background="{DynamicResource Subtle}" Margin="0,12" Padding="12">
+                <TextBox Name="DecisionText" BorderThickness="0" Background="Transparent" Padding="0" IsReadOnly="True" TextWrapping="Wrap" IsReadOnlyCaretVisible="True" AutomationProperties.Name="原值和目标"/>
+              </Border>
+              <TextBlock Name="Command" Style="{StaticResource Hint}"/>
+              <StackPanel Name="Extra" Visibility="Collapsed" Margin="0,9,0,0">
+                <TextBlock Name="ExtraLabel" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                <TextBox Name="ExtraInput" MaxLength="48" AutomationProperties.Name="输入方案名称或确认词"/>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+          <StackPanel Grid.Row="2" Margin="0,15,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button Name="Decline" Content="返回编辑" MinWidth="98" Margin="0,0,8,0"/>
+            <Button Name="Accept" Style="{DynamicResource Primary}" Content="确认应用" MinWidth="111"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

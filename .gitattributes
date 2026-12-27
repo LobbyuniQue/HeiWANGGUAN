@@ -1,0 +1,6 @@
+# Embedded scripts are hashed byte for byte. Preserve their exact line endings.
+* -text
+*.ttf binary
+*.ico binary
+*.png binary
+*.jpg binary
