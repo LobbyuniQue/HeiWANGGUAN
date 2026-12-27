@@ -3,11 +3,11 @@
 param([string]$Emit)
 $ErrorActionPreference='Stop'
 # Major upgrades retain the family GUID but always use a new product GUID.
-$version='0.9.2'
-$label='1.0 RC 3'
-$tag='v1.0.0-rc.3'
+$version='1.0.0'
+$label='1.0.0'
+$tag='v1.0.0'
 $enableRules=$true
-$code='{CCF5B217-B469-4315-9F89-D170A159DA94}'
+$code='{54DF7D99-30FC-4F89-875D-E1F53C0FF919}'
 $upgrade='{12851A42-2012-474E-A5F6-0D5BB615036A}'
 $fileVersion=$version+'.0'
 if($version -notmatch '^\d{1,3}\.\d{1,3}\.\d{1,5}$' -or ([version]$version).Major -gt 255 -or

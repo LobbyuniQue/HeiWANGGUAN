@@ -145,7 +145,18 @@ internal static class ReleaseWindow
             view.Left=-15000;view.Top=-15000;view.ShowActivated=false;view.ShowInTaskbar=false;
             var body=(Grid)view.FindName("Body");
             var dashboard=(RadioButton)view.FindName("Dashboard");
-            bool flash=false;
+            bool economy=args.Length==2 && args[1]=="eco";
+            bool flash=false,laidOut=false;
+            var flags=BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance;
+            if(economy){
+                var studio=form.GetField("studio",flags).GetValue(ui);
+                var mode=studio.GetType().GetProperty("Performance",flags);
+                mode.SetValue(studio,Enum.Parse(mode.PropertyType,"Eco"),null);
+                body.LayoutUpdated+=delegate{
+                    if(!body.IsVisible && body.IsArrangeValid && body.ActualWidth>0 && body.ActualHeight>0)
+                        laidOut=true;
+                };
+            }
             body.IsVisibleChanged+=delegate{if(body.IsVisible && dashboard.IsChecked==true)flash=true;};
             view.Show(); Wait(view,ui);
             var deadline=Stopwatch.StartNew();
@@ -164,6 +175,19 @@ internal static class ReleaseWindow
             Console.WriteLine("Overview queried local routes. No external check or workstation flash.");
             var list=(ListBox)view.FindName("AdapterList");
             if (list.Items.Count==0) throw new InvalidDataException("Empty initial inventory.");
+            if(economy){
+                var worker=form.GetField("workChannel",flags);
+                if(!laidOut || worker.GetValue(ui)!=null)
+                    throw new InvalidDataException("Eco must prepare the hidden layout without opening a query channel.");
+                ((RadioButton)view.FindName("Devices")).IsChecked=true;
+                Idle(view);
+                if(!list.IsVisible || !list.IsEnabled || !list.IsArrangeValid || worker.GetValue(ui)!=null)
+                    throw new InvalidDataException("Eco workbench did not stay usable without a query channel.");
+                Console.WriteLine("Eco workbench prepared out of view. No query channel before a read.");
+                view.Close();app.Shutdown();
+                if(dir.GetFileSystemInfos().Length!=1)throw new InvalidDataException("Eco startup created files.");
+                return 0;
+            }
             if(args.Length==2 && args[1]=="timing") {
                 Console.WriteLine("{0} Window {1} ms, {2} adapters",asm.GetName().Version,watch.ElapsedMilliseconds,list.Items.Count);
                 view.Close();app.Shutdown();

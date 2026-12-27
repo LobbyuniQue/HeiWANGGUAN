@@ -29,7 +29,14 @@ internal static class SetupProbe
         }
         return false;
     }
-    static void CheckFallback(Assembly asm,string output,bool setup)
+    static bool RequiresSubset(Assembly asm)
+    {
+        var native=asm.GetType("OfflineFont",true).GetMethod("Native",BindingFlags.NonPublic|BindingFlags.Static);
+        var language=(string)native.Invoke(null,new object[]{"zh","en"});
+        if(language!="zh" && language!="en")throw new Exception("Unexpected native caption language.");
+        return language=="en";
+    }
+    static void CheckFallback(Assembly asm,string output,bool setup,bool force)
     {
         // Only a test message is displayed offscreen. No setup/rule action is bound to this window.
         var fonts=asm.GetType("OfflineFont",true);
@@ -49,8 +56,10 @@ internal static class SetupProbe
             var options=bar.Children.OfType<Button>().ToArray();
             if(!box.FontFamily.Source.Contains("Offline Han UI"))throw new Exception("Missing fallback");
             // Simulate a machine without YaHei. Preserve the font URI used in production.
-            box.FontFamily=new FontFamily(family.BaseUri,"./fonts/#Offline Han UI, Segoe UI");
-            foreach(var b in options)b.FontFamily=box.FontFamily;
+            if(force){
+                box.FontFamily=new FontFamily(family.BaseUri,"./fonts/#Offline Han UI, Segoe UI");
+                foreach(var b in options)b.FontFamily=box.FontFamily;
+            }
             var safe=options.Last();
             if(options.Length!=(kind==MessageBoxButton.OK?1:2) || !safe.IsDefault || !safe.IsCancel ||
                 (options.Length==2 && options[0].IsDefault))throw new Exception("Expected a non-destructive default");
@@ -96,7 +105,8 @@ internal static class SetupProbe
         using(var stream=resource.Stream)if(stream.ReadByte()<0)throw new IOException("Font resource empty");
         var glyphs=new GlyphTypeface(file).CharacterToGlyphMap;
         if("网管请核对是否确定取消错误".Any(ch=>!glyphs.ContainsKey(ch)))throw new InvalidOperationException("Missing prompt glyph");
-        Console.WriteLine((setup?"Setup":"Application")+" fallback: embedded glyphs, modal close, safe default and explicit test action verified.");
+        Console.WriteLine((setup?"Setup":"Application")+(force?" fallback":" automatic fallback")+
+            ": embedded glyphs, modal close, safe default and explicit test action verified.");
     }
     [STAThread]
     static int Main(string[] args)
@@ -173,8 +183,15 @@ internal static class SetupProbe
                 using(var sha=SHA256.Create())
                     if(!sha.ComputeHash(source).SequenceEqual(sha.ComputeHash(app)))throw new Exception("License texts differ");
             }
-            CheckFallback(asm,output,true);
-            CheckFallback(Assembly.LoadFrom(args[1]),output,false);
+            var program=Assembly.LoadFrom(args[1]);
+            CheckFallback(asm,output,true,true);
+            CheckFallback(program,output,false,true);
+            bool lacksHan=RequiresSubset(asm);
+            if(RequiresSubset(program)!=lacksHan)throw new Exception("Caption language mismatch.");
+            if(lacksHan){
+                CheckFallback(asm,output,true,false);
+                CheckFallback(program,output,false,false);
+            }else Console.WriteLine("Native Chinese available. Automatic fallback needs a machine without the system fonts.");
             var wizard=asm.GetType("InstallerWindow",true);
             var instance=Activator.CreateInstance(wizard,true);
             var w=(Window)wizard.GetField("Window",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(instance);
@@ -186,6 +203,12 @@ internal static class SetupProbe
                 root.Measure(dim);root.Arrange(new Rect(dim));root.UpdateLayout();
                 var canvas=new RenderTargetBitmap((int)dim.Width,(int)dim.Height,96,96,PixelFormats.Pbgra32);
                 canvas.Render(root);
+                if(lacksHan && dim.Width==665){
+                    if(w.Title!="HeiWANGGUAN - Setup")throw new Exception("Setup title did not use the native fallback.");
+                    foreach(string name in new[]{"Install","Extract","Info","Close"})
+                        if(!HasEmbeddedRun((Button)w.FindName(name)))throw new Exception("Missing automatic wizard font: "+name);
+                    Console.WriteLine("Verified automatic title and embedded runs on all four wizard buttons.");
+                }
                 var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(canvas));
                 using(var stream=File.Create(Path.Combine(output,"setup-"+dim.Width+".png")))encoder.Save(stream);
             }

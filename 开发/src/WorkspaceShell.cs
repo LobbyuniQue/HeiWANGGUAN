@@ -26,13 +26,12 @@ internal sealed partial class NetworkForm
         C<Button>("RuleSummary").Click+=delegate{if(studio.OpenRules!=null)studio.OpenRules();};
         C<TextBlock>("DeviceName").SetBinding(FrameworkElement.ToolTipProperty,new System.Windows.Data.Binding("Text"){Source=C<TextBlock>("DeviceName")});
         C<TextBlock>("DeviceModel").SetBinding(FrameworkElement.ToolTipProperty,new System.Windows.Data.Binding("Text"){Source=C<TextBlock>("DeviceModel")});
-        // Both views occupy the same grid cell. Let WPF measure the hidden
-        // workbench alongside the overview without displaying or focusing it.
-        // Release the unused layout immediately after the first frame.
+        // Measure both views in the same grid cell, without showing or focusing
+        // the workbench. Eco still defers the query process until the first read.
         var pane=C<Grid>("Body");
         Window.SourceInitialized+=delegate{
-            if(!demo && page==Page.Dashboard && studio.Performance!=PerformanceMode.Eco &&
-                pane.Visibility==Visibility.Collapsed)pane.Visibility=Visibility.Hidden;
+            if(!demo && page==Page.Dashboard && pane.Visibility==Visibility.Collapsed)
+                pane.Visibility=Visibility.Hidden;
         };
         Window.ContentRendered+=delegate{
             if(!Closed && !demo && !initialWarm){

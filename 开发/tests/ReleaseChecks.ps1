@@ -165,6 +165,8 @@ if ($Window) {
     if ($LASTEXITCODE) { throw 'Window fixture compile failed.' }
     & $hostWindow $destination
     if ($LASTEXITCODE) { throw 'Production read-only window test failed.' }
+    & $hostWindow $destination eco
+    if ($LASTEXITCODE) { throw 'Eco startup and workbench regression.' }
 }
 if ($CenterTiming) {
     & $hostExe $destination center-timing | Tee-Object -FilePath (Join-Path $dev 'test-results\应用预览-首次读取对比.txt')
