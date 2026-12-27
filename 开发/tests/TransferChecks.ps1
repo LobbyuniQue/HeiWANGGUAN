@@ -132,6 +132,12 @@ Add-Records
 Expect-Blocked $none 'tampering refuses whole profile'
 $blank=$withLock.Invoke($null,@($true,$none.PSObject.BaseObject))
 Assert-Transfer ($blank.Item2 -and $blank.Item1.Contains('独立资料') -and !(Test-Path -LiteralPath "$data\network-profiles")) 'explicit separate profile'
+$getList=$asm.GetType('StudioSettings',$true).GetMethod('GetList',$flags)
+Assert-Transfer (($read.Invoke($null,@($data.PSObject.BaseObject,'independent')) -ceq '1') -and
+   ($getList.Invoke($null,@('Performance',$false))).Length -eq 0) 'separate profile suppresses legacy settings'
+$save.Invoke($null,@($data.PSObject.BaseObject,'pref-Performance','Eco'))
+$list=$getList.Invoke($null,@('Performance',$false))
+Assert-Transfer ($list.Length -eq 1 -and $list[0] -ceq 'Eco') 'independent settings remain editable'
 New-LocationFixture '仅偏好' $target
 Add-LegacySettings $account
 [IO.File]::Move("$oldData\rules.bin","$oldData\ignored.old")

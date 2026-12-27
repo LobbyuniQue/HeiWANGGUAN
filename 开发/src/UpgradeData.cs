@@ -153,6 +153,10 @@ internal sealed partial class LegacyImport
                 "已按选择使用独立资料。旧版数据保留在原处。":
                 "从旧版接替了 "+records+" 份记录、"+settings+" 项偏好和 "+rules+" 条规则。"+
                 (rules>0?"规则全部暂停，原授权不继承。":"")+(pending>0?"有 "+pending+" 项待人工复核。":"")+"原件保留在旧目录。");
+            if(independent){
+                AppStorage.Save(stage,"independent","1");
+                if(AppStorage.Load(stage,"independent")!="1")throw new IOException("无法确认独立资料设置。");
+            }
             AppStorage.Save(stage,"transfer",summary);
             if(AppStorage.Load(stage,"transfer")!=summary)throw new IOException("接替摘要读回不一致。");
             stop.ThrowIfCancellationRequested();

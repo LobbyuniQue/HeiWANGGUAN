@@ -128,6 +128,17 @@ internal static partial class NetworkChecks
         Check(center.C<Grid>("Decision").IsVisible && !center.Changed,"dashboard also opens preview");
         Tap(center.C<Button>("Decline"));Tap(center.C<Button>("Back"));
         Check(ui.Selected==selected && Get<RadioButton>("Dashboard").IsChecked==true,"dashboard return");
+        var pick=quick.Devices.SelectedItem as Adapter;
+        Check(pick!=null && pick.Id!=selected.Id,"initial panel choice");
+        for(int i=0;i<2;i++){
+            quick.Refresh(new[]{selected},new CenterItem[0]);
+            Check(quick.Devices.SelectedItem==null,"removed adapter never replaced implicitly");
+        }
+        quick.Devices.SelectedIndex=0;
+        quick.Refresh(new[]{selected,pick},new CenterItem[0]);
+        Check(quick.Devices.SelectedItem==selected,"deliberate reselection preserved");
+        quick.Refresh(new[]{selected,selected},new CenterItem[0]);
+        Check(quick.Devices.SelectedItem==null,"ambiguous inventory clears target");
         ui.Window.Close();Flush();
         var mock=new MockBackend{Data="[]"};Start(mock);Go("Dashboard");
         Check(!Get<Button>("CheckExit").IsEnabled && Label("HealthTitle").Contains("没有"),"no available card");

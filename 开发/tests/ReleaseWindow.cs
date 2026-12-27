@@ -143,7 +143,25 @@ internal static class ReleaseWindow
             var view=(Window)form.GetProperty("Window").GetValue(ui,null);
             view.WindowStartupLocation=WindowStartupLocation.Manual;
             view.Left=-15000;view.Top=-15000;view.ShowActivated=false;view.ShowInTaskbar=false;
+            var body=(Grid)view.FindName("Body");
+            var dashboard=(RadioButton)view.FindName("Dashboard");
+            bool flash=false;
+            body.IsVisibleChanged+=delegate{if(body.IsVisible && dashboard.IsChecked==true)flash=true;};
             view.Show(); Wait(view,ui);
+            var deadline=Stopwatch.StartNew();
+            do{
+                var frame=new DispatcherFrame();
+                var pulse=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(25)};
+                pulse.Tick+=delegate{pulse.Stop();frame.Continue=false;};
+                pulse.Start();Dispatcher.PushFrame(frame);
+            }while(deadline.ElapsedMilliseconds<450);
+            Idle(view);
+            var path=form.GetField("currentPath",BindingFlags.NonPublic|BindingFlags.Instance);
+            var result=form.GetField("connection",BindingFlags.NonPublic|BindingFlags.Instance);
+            if(path.GetValue(ui)==null || result.GetValue(ui)!=null || flash || body.Visibility!=Visibility.Collapsed ||
+                dashboard.IsChecked!=true || !dashboard.IsVisible || ((ListBox)view.FindName("AdapterList")).IsVisible)
+                throw new InvalidDataException("Unexpected view or test during startup.");
+            Console.WriteLine("Overview queried local routes. No external check or workstation flash.");
             var list=(ListBox)view.FindName("AdapterList");
             if (list.Items.Count==0) throw new InvalidDataException("Empty initial inventory.");
             if(args.Length==2 && args[1]=="timing") {

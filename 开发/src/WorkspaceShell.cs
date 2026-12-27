@@ -26,10 +26,19 @@ internal sealed partial class NetworkForm
         C<Button>("RuleSummary").Click+=delegate{if(studio.OpenRules!=null)studio.OpenRules();};
         C<TextBlock>("DeviceName").SetBinding(FrameworkElement.ToolTipProperty,new System.Windows.Data.Binding("Text"){Source=C<TextBlock>("DeviceName")});
         C<TextBlock>("DeviceModel").SetBinding(FrameworkElement.ToolTipProperty,new System.Windows.Data.Binding("Text"){Source=C<TextBlock>("DeviceModel")});
+        // An empty search box can measure to zero. Give the first editor
+        // a viewport while WPF connects input services for the new window.
+        Window.Loaded+=delegate{
+            if(demo || initialWarm || page!=Page.Dashboard || studio.Performance==PerformanceMode.Eco)return;
+            var viewport=new Size(180,35);
+            filter.Measure(viewport);
+            filter.Arrange(new Rect(viewport));
+        };
         Window.ContentRendered+=delegate{
             if(!Closed && !demo && !initialWarm){
                 initialWarm=true;
                 ConfigurePerformance(studio.Performance);
+                PrepareWorkbench();
             }
         };
         studio.Changed+=delegate{
@@ -111,6 +120,37 @@ internal sealed partial class NetworkForm
         DrawOverview();
     }
     private bool initialWarm;
+    // Prepare only the first list viewport, then let WPF lay out the rest
+    // once. Both passes yield to keyboard, mouse and rendering work.
+    private void PrepareWorkbench()
+    {
+        if(studio.Performance==PerformanceMode.Eco || page!=Page.Dashboard)return;
+        bool listReady=false;
+        var idle=new DispatcherTimer(DispatcherPriority.ApplicationIdle,Window.Dispatcher){
+            Interval=TimeSpan.FromMilliseconds(140)
+        };
+        idle.Tick+=delegate{
+            idle.Stop();
+            if(!CanStart || studio.Performance==PerformanceMode.Eco || page!=Page.Dashboard ||
+                !Window.IsVisible || Window.WindowState==WindowState.Minimized)return;
+            var pane=C<Grid>("Body");
+            if(pane.Visibility!=Visibility.Collapsed || C<Grid>("AdapterPane").Visibility!=Visibility.Visible)return;
+            if(!listReady){
+                var frame=C<ScrollViewer>("OverviewPane").RenderSize;
+                var size=new Size(frame.Width/3,frame.Height/2);
+                adapters.Measure(size);
+                adapters.Arrange(new Rect(size));
+                listReady=true;
+                idle.Start();
+                return;
+            }
+            pane.Visibility=Visibility.Hidden;
+            Window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle,new Action(delegate{
+                if(pane.Visibility==Visibility.Hidden)pane.Visibility=Visibility.Collapsed;
+            }));
+        };
+        idle.Start();
+    }
     private void ConfigurePerformance(PerformanceMode mode)
     {
         scanTimer.Interval=TimeSpan.FromMilliseconds(mode==PerformanceMode.Eco?1250:mode==PerformanceMode.Fast?250:500);
@@ -455,7 +495,7 @@ internal sealed partial class CenterForm
         C<TextBlock>("Heading").FontSize=small?17:21;
         Visible("CenterName",!narrow);Visible("Theme",ViewWidth>630);
         ButtonText("Find",narrow?"搜索":"搜索  Ctrl+K");
-        ButtonText("Back",narrow?"返回":"网络概览");
+        ButtonText("Back",narrow?"返回":"返回主窗口");
         ButtonText("Related",narrow?"查已禁用":"查找已禁用网卡");
         bool thin=StackFields;
         foreach(var pair in pairs)ArrangePair(pair,thin);

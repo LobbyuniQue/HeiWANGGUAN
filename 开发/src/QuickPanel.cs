@@ -143,7 +143,7 @@ internal sealed class QuickView
     private readonly TextBlock exit,rule,subtitle;
     private CenterItem[] profiles=new CenterItem[0];
     private readonly Action<string,Adapter,CenterItem> open;
-    private bool replacing;
+    private bool replacing,offeredDefault;
     private readonly Window host;
     private readonly System.Windows.Controls.Primitives.UniformGrid tabs;
     private bool checking;
@@ -237,12 +237,19 @@ internal sealed class QuickView
     {
         var list=cards.ToArray();
         var prior=Devices.SelectedItem as Adapter;
-        var last=prior==null?null:list.FirstOrDefault(x=>x.SameTarget(prior));
+        var matches=prior==null?new Adapter[0]:list.Where(x=>x.SameTarget(prior)).Take(2).ToArray();
+        var last=matches.Length==1?matches[0]:null;
         profiles=all;
         replacing=true;
         try{
             Devices.ItemsSource=list;
-            Devices.SelectedItem=prior!=null?last:list.FirstOrDefault(x=>x.Recommended && x.Online)??list.FirstOrDefault(x=>x.Online)??list.FirstOrDefault();
+            // A second inventory notification must not silently choose a different
+            // target after the originally selected adapter went away.
+            if(!offeredDefault && list.Length!=0){
+                last=list.FirstOrDefault(x=>x.Recommended && x.Online)??list.FirstOrDefault(x=>x.Online)??list[0];
+                offeredDefault=true;
+            }
+            Devices.SelectedItem=last;
         }finally{replacing=false;}
         Fill();
     }
@@ -264,6 +271,7 @@ internal sealed class QuickView
     private void Fill()
     {
         var card=Devices.SelectedItem as Adapter;Choices.Children.Clear();
+        if(card==null && Devices.Items.Count!=0)Choices.Children.Add(Line("请重新选择目标网卡。",13,"Muted"));
         foreach(var p in profiles.Where(x=>x.Extra("Kind")=="Bundle" || card!=null && CenterForm.BindingMatches(x,card))
             .OrderByDescending(x=>x.Extra("Favorite")=="yes").ThenBy(CenterForm.Priority)){
             bool bundle=p.Extra("Kind")=="Bundle";

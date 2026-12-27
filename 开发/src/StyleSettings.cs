@@ -20,7 +20,9 @@ internal sealed class StudioSettings
         try{
             var saved=AppStorage.Load(AppStorage.Data,"pref-"+name);
             if(saved!=null)return saved.Split('\0');
-            // Legacy HKCU values stay read-only for copies of 3.0 still in use.
+            // A deliberately blank profile must never inherit DNS or route preferences
+            // from the registry. The old registry key itself always remains read-only.
+            if(AppStorage.Load(AppStorage.Data,"independent")!=null)return new string[0];
             using(var key=Registry.CurrentUser.OpenSubKey(Key)){
                 var bytes=key==null?null:key.GetValue(name) as byte[];
                 if(bytes==null || bytes.Length>65536)return new string[0];
